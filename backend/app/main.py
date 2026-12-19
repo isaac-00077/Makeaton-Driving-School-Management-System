@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from backend.app.config import settings
+from backend.app.core.constants import VehicleType
 from backend.app.core.dependencies import require_admin
 from backend.app.core.exceptions import register_exception_handlers
 from backend.app.database import get_db
@@ -15,8 +16,12 @@ from backend.app.modules.auth.models import User
 from backend.app.modules.auth.router import router as auth_router
 from backend.app.modules.enquiries.models import Enquiry, EnquiryStatus
 from backend.app.modules.enquiries.router import router as enquiries_router
+from backend.app.modules.instructors.models import Instructor, InstructorStatus
+from backend.app.modules.instructors.router import router as instructors_router
 from backend.app.modules.learners.models import Learner, LearnerStatus
 from backend.app.modules.learners.router import router as learners_router
+from backend.app.modules.vehicles.models import Vehicle, VehicleStatus
+from backend.app.modules.vehicles.router import router as vehicles_router
 
 
 class DashboardSummaryResponse(BaseModel):
@@ -32,6 +37,17 @@ class DashboardSummaryResponse(BaseModel):
     active_learners: int = Field(ge=0)
     inactive_learners: int = Field(ge=0)
     conversion_rate: float = Field(ge=0.0, le=100.0)
+    total_instructors: int = Field(ge=0)
+    available_instructors: int = Field(ge=0)
+    on_leave_instructors: int = Field(ge=0)
+    inactive_instructors: int = Field(ge=0)
+    total_vehicles: int = Field(ge=0)
+    available_vehicles: int = Field(ge=0)
+    maintenance_vehicles: int = Field(ge=0)
+    breakdown_vehicles: int = Field(ge=0)
+    inactive_vehicles: int = Field(ge=0)
+    car_count: int = Field(ge=0)
+    scooter_count: int = Field(ge=0)
 
 
 def create_app() -> FastAPI:
@@ -40,7 +56,8 @@ def create_app() -> FastAPI:
         version=settings.app_version,
         description=(
             "Modular backend API for FirstGear Driving School Management System (Pune). "
-            "Phase 1 includes Administrator Authentication, Enquiry Management, and Learner Management."
+            "Includes Administrator Authentication, Enquiry Management, Learner Management, "
+            "Instructor Management, and Vehicle Management."
         ),
         docs_url="/docs",
         redoc_url="/redoc",
@@ -87,12 +104,8 @@ def create_app() -> FastAPI:
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(enquiries_router, prefix=settings.api_v1_prefix)
     app.include_router(learners_router, prefix=settings.api_v1_prefix)
-
-    # Future developer integration:
-    # from backend.app.modules.instructors.router import router as instructors_router
-    # from backend.app.modules.vehicles.router import router as vehicles_router
-    # app.include_router(instructors_router, prefix=settings.api_v1_prefix)
-    # app.include_router(vehicles_router, prefix=settings.api_v1_prefix)
+    app.include_router(instructors_router, prefix=settings.api_v1_prefix)
+    app.include_router(vehicles_router, prefix=settings.api_v1_prefix)
 
     @app.get(
         f"{settings.api_v1_prefix}/dashboard/summary",
@@ -103,16 +116,37 @@ def create_app() -> FastAPI:
         db: Annotated[Session, Depends(get_db)],
         _: Annotated[User, Depends(require_admin)],
     ) -> DashboardSummaryResponse:
-        """Return live database counts for enquiries, learners, and conversion rate."""
-        enquiry_rows = db.execute(
-            select(Enquiry.status, func.count(Enquiry.id)).group_by(Enquiry.status)
-        ).all()
-        enquiry_counts: dict[str, int] = {row[0]: int(row[1]) for row in enquiry_rows}
-
-        learner_rows = db.execute(
-            select(Learner.status, func.count(Learner.id)).group_by(Learner.status)
-        ).all()
-        learner_counts: dict[str, int] = {row[0]: int(row[1]) for row in learner_rows}
+        """Return live database counts for enquiries, learners, instructors, and vehicles."""
+        enquiry_counts = {
+            row[0]: int(row[1])
+            for row in db.execute(
+                select(Enquiry.status, func.count(Enquiry.id)).group_by(Enquiry.status)
+            ).all()
+        }
+        learner_counts = {
+            row[0]: int(row[1])
+            for row in db.execute(
+                select(Learner.status, func.count(Learner.id)).group_by(Learner.status)
+            ).all()
+        }
+        instructor_counts = {
+            row[0]: int(row[1])
+            for row in db.execute(
+                select(Instructor.status, func.count(Instructor.id)).group_by(Instructor.status)
+            ).all()
+        }
+        vehicle_status_counts = {
+            row[0]: int(row[1])
+            for row in db.execute(
+                select(Vehicle.status, func.count(Vehicle.id)).group_by(Vehicle.status)
+            ).all()
+        }
+        vehicle_type_counts = {
+            row[0]: int(row[1])
+            for row in db.execute(
+                select(Vehicle.vehicle_type, func.count(Vehicle.id)).group_by(Vehicle.vehicle_type)
+            ).all()
+        }
 
         total_enquiries = sum(enquiry_counts.values())
         converted_enquiries = enquiry_counts.get(EnquiryStatus.CONVERTED.value, 0)
@@ -133,6 +167,17 @@ def create_app() -> FastAPI:
             active_learners=learner_counts.get(LearnerStatus.ACTIVE.value, 0),
             inactive_learners=learner_counts.get(LearnerStatus.INACTIVE.value, 0),
             conversion_rate=conversion_rate,
+            total_instructors=sum(instructor_counts.values()),
+            available_instructors=instructor_counts.get(InstructorStatus.AVAILABLE.value, 0),
+            on_leave_instructors=instructor_counts.get(InstructorStatus.ON_LEAVE.value, 0),
+            inactive_instructors=instructor_counts.get(InstructorStatus.INACTIVE.value, 0),
+            total_vehicles=sum(vehicle_status_counts.values()),
+            available_vehicles=vehicle_status_counts.get(VehicleStatus.AVAILABLE.value, 0),
+            maintenance_vehicles=vehicle_status_counts.get(VehicleStatus.MAINTENANCE.value, 0),
+            breakdown_vehicles=vehicle_status_counts.get(VehicleStatus.BREAKDOWN.value, 0),
+            inactive_vehicles=vehicle_status_counts.get(VehicleStatus.INACTIVE.value, 0),
+            car_count=vehicle_type_counts.get(VehicleType.CAR.value, 0),
+            scooter_count=vehicle_type_counts.get(VehicleType.SCOOTER.value, 0),
         )
 
     return app

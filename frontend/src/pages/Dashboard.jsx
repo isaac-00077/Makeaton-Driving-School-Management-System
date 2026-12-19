@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowRight,
+  Car,
   CheckCircle2,
   GraduationCap,
   Inbox,
@@ -13,6 +14,7 @@ import {
   TrendingUp,
   UserCheck,
   UserPlus,
+  Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { EnquiryStatusBadge, LearnerStatusBadge, VehicleBadge } from '../components/StatusBadge'
@@ -113,6 +115,20 @@ export function DashboardPage() {
       accent: 'text-sky-600 bg-sky-50',
       sub: 'Converted / total enquiries',
     },
+    {
+      label: 'Instructors',
+      value: summary?.total_instructors ?? 0,
+      icon: Users,
+      accent: 'text-violet-600 bg-violet-50',
+      sub: `${summary?.available_instructors ?? 0} available · ${summary?.on_leave_instructors ?? 0} on leave`,
+    },
+    {
+      label: 'Fleet Vehicles',
+      value: summary?.total_vehicles ?? 0,
+      icon: Car,
+      accent: 'text-cyan-600 bg-cyan-50',
+      sub: `${summary?.available_vehicles ?? 0} available · ${summary?.car_count ?? 0} cars, ${summary?.scooter_count ?? 0} scooters`,
+    },
   ]
 
   return (
@@ -154,7 +170,7 @@ export function DashboardPage() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {statCards.map((card) => {
           const Icon = card.icon
           return (
@@ -300,11 +316,32 @@ export function DashboardPage() {
         </section>
       </div>
 
-      {/* Info note for future resource modules */}
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white/70 px-5 py-4 text-sm text-slate-600">
-        <span className="font-semibold text-slate-800">Module Roadmap:</span> Instructor
-        Management and Vehicle Management are being developed separately and will appear on this
-        dashboard once integrated.
+      {/* Fleet & Staff quick links */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Link
+          to="/instructors"
+          className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-xs transition hover:border-blue-300 hover:bg-blue-50/30"
+        >
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Manage Instructors</p>
+            <p className="text-xs text-slate-500">
+              {summary?.available_instructors ?? 0} of {summary?.total_instructors ?? 0} available right now
+            </p>
+          </div>
+          <ArrowRight className="h-4 w-4 text-blue-600" />
+        </Link>
+        <Link
+          to="/vehicles"
+          className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-xs transition hover:border-blue-300 hover:bg-blue-50/30"
+        >
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Manage Fleet Vehicles</p>
+            <p className="text-xs text-slate-500">
+              {summary?.maintenance_vehicles ?? 0} in maintenance · {summary?.breakdown_vehicles ?? 0} breakdown
+            </p>
+          </div>
+          <ArrowRight className="h-4 w-4 text-blue-600" />
+        </Link>
       </div>
 
       <EnquiryFormModal

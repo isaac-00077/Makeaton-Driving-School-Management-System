@@ -39,6 +39,14 @@ def test_protected_routes_require_auth() -> None:
             ("PATCH", f"/api/v1/learners/{fake_id}"),
             ("PATCH", f"/api/v1/learners/{fake_id}/deactivate"),
             ("PATCH", f"/api/v1/learners/{fake_id}/reactivate"),
+            ("GET", "/api/v1/instructors"),
+            ("POST", "/api/v1/instructors"),
+            ("GET", f"/api/v1/instructors/{fake_id}"),
+            ("PATCH", f"/api/v1/instructors/{fake_id}"),
+            ("GET", "/api/v1/vehicles"),
+            ("POST", "/api/v1/vehicles"),
+            ("GET", f"/api/v1/vehicles/{fake_id}"),
+            ("PATCH", f"/api/v1/vehicles/{fake_id}"),
         ]
         for method, path in endpoints:
             res = public_client.request(method, path)

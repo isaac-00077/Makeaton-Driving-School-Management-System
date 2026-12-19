@@ -2,14 +2,15 @@
 
 Modular Driving School Management System built for **FirstGear** (Pune, India) — handling ~120 new learners/month, 12 dual-control cars, 6 scooters, and 10 instructors.
 
-This repository delivers **Phase 1**:
+This repository includes **Integration Round 1**:
 - Administrator authentication (Argon2 + JWT)
 - Enquiry management (phone, WhatsApp, walk-in leads)
 - Atomic enquiry-to-learner conversion (`SELECT ... FOR UPDATE` + unique FK constraint)
 - Learner management (direct registration, profile view, edit, deactivate/reactivate)
-- Live dashboard summary metrics
+- Instructor management (qualifications, shifts, hourly rate, availability)
+- Vehicle management (cars & scooters, dual-control flag, odometer, status)
+- Live dashboard summary metrics across enquiries, learners, instructors, and vehicles
 - Responsive React + JavaScript administrator dashboard
-- Shared modular infrastructure ready for Instructor & Vehicle module integration
 
 ---
 
@@ -52,7 +53,9 @@ This repository delivers **Phase 1**:
 │   │   └── modules/
 │   │       ├── auth/
 │   │       ├── enquiries/
-│   │       └── learners/
+│   │       ├── learners/
+│   │       ├── instructors/
+│   │       └── vehicles/
 │   ├── scripts/
 │   │   └── seed_admin.py
 │   └── tests/
@@ -60,7 +63,9 @@ This repository delivers **Phase 1**:
 │       ├── test_auth.py
 │       ├── test_enquiries.py
 │       ├── test_learners.py
-│       └── test_conversion.py
+│       ├── test_conversion.py
+│       ├── test_instructors.py
+│       └── test_vehicles.py
 ├── frontend/
 │   ├── .env.example
 │   ├── package.json
@@ -215,7 +220,7 @@ npm run build
 
 1. Connect pgAdmin 4 to your local PostgreSQL server (`localhost:5432`).
 2. Navigate to **Databases → `firstgear_db` → Schemas → `public` → Tables**.
-3. Confirm tables exist: `alembic_version`, `users`, `enquiries`, `learners`.
+3. Confirm tables exist: `alembic_version`, `users`, `enquiries`, `learners`, `instructors`, `vehicles`.
 4. Query data safely:
    ```sql
    SELECT id, full_name, email, role, is_active, created_at FROM users;

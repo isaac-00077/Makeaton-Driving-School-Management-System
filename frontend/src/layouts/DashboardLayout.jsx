@@ -25,12 +25,12 @@ const ACTIVE_NAV_ITEMS = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
   { label: 'Enquiries', to: '/enquiries', icon: MessageSquarePlus },
   { label: 'Learners', to: '/learners', icon: GraduationCap },
+  { label: 'Instructors', to: '/instructors', icon: UserCheck },
+  { label: 'Vehicles', to: '/vehicles', icon: Car },
 ]
 
 // Future modules integrated in upcoming phases
 const FUTURE_NAV_ITEMS = [
-  { label: 'Instructors', icon: UserCheck, disabled: true },
-  { label: 'Vehicles', icon: Car, disabled: true },
   { label: 'Courses', icon: BookOpen, disabled: true },
   { label: 'Scheduling', icon: CalendarClock, disabled: true },
   { label: 'Licence Management', icon: FileBadge2, disabled: true },
@@ -65,6 +65,18 @@ function getRouteMeta(pathname) {
     return {
       title: 'Learner Management',
       breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Learners' }],
+    }
+  }
+  if (pathname.startsWith('/instructors')) {
+    return {
+      title: 'Instructor Management',
+      breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Instructors' }],
+    }
+  }
+  if (pathname.startsWith('/vehicles')) {
+    return {
+      title: 'Vehicle Management',
+      breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Vehicles' }],
     }
   }
   return {
