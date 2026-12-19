@@ -1,0 +1,127 @@
+from datetime import datetime, time
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from backend.app.core.constants import InstructorGenderPreference, VehicleType
+from backend.app.core.security import normalize_email
+from backend.app.core.validators import (
+    clean_optional_str,
+    validate_nonempty_name,
+    validate_phone_number,
+)
+from backend.app.modules.enquiries.models import EnquirySource, EnquiryStatus
+
+
+class EnquiryCreate(BaseModel):
+    """Payload for creating a new enquiry (status is always initialized to NEW)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str = Field(min_length=2, max_length=100)
+    phone: str = Field(min_length=10, max_length=20)
+    email: EmailStr | None = None
+    source: EnquirySource
+    interested_vehicle: VehicleType
+    has_learner_licence: bool = False
+    preferred_time: time | None = None
+    pickup_address: str | None = Field(default=None, max_length=1000)
+    trial_required: bool = False
+    preferred_instructor_gender: InstructorGenderPreference | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("full_name")
+    @classmethod
+    def check_name(cls, value: str) -> str:
+        return validate_nonempty_name(value)
+
+    @field_validator("phone")
+    @classmethod
+    def check_phone(cls, value: str) -> str:
+        return validate_phone_number(value)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def clean_email(cls, value: object) -> object:
+        if isinstance(value, str):
+            cleaned = value.strip()
+            return normalize_email(cleaned) if cleaned else None
+        return value
+
+    @field_validator("pickup_address", "notes", mode="before")
+    @classmethod
+    def strip_optional_text(cls, value: object) -> object:
+        if isinstance(value, str):
+            return clean_optional_str(value)
+        return value
+
+
+class EnquiryUpdate(BaseModel):
+    """Partial update payload for an existing enquiry."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str | None = Field(default=None, min_length=2, max_length=100)
+    phone: str | None = Field(default=None, min_length=10, max_length=20)
+    email: EmailStr | None = None
+    source: EnquirySource | None = None
+    interested_vehicle: VehicleType | None = None
+    has_learner_licence: bool | None = None
+    preferred_time: time | None = None
+    pickup_address: str | None = Field(default=None, max_length=1000)
+    trial_required: bool | None = None
+    preferred_instructor_gender: InstructorGenderPreference | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+    status: EnquiryStatus | None = None
+
+    @field_validator("full_name")
+    @classmethod
+    def check_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return validate_nonempty_name(value)
+
+    @field_validator("phone")
+    @classmethod
+    def check_phone(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return validate_phone_number(value)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def clean_email(cls, value: object) -> object:
+        if isinstance(value, str):
+            cleaned = value.strip()
+            return normalize_email(cleaned) if cleaned else None
+        return value
+
+    @field_validator("pickup_address", "notes", mode="before")
+    @classmethod
+    def strip_optional_text(cls, value: object) -> object:
+        if isinstance(value, str):
+            return clean_optional_str(value)
+        return value
+
+
+class EnquiryResponse(BaseModel):
+    """Enquiry representation returned by API endpoints."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    full_name: str
+    phone: str
+    email: str | None = None
+    source: EnquirySource
+    interested_vehicle: VehicleType
+    has_learner_licence: bool
+    preferred_time: time | None = None
+    pickup_address: str | None = None
+    trial_required: bool
+    preferred_instructor_gender: InstructorGenderPreference | None = None
+    notes: str | None = None
+    status: EnquiryStatus
+    learner_id: UUID | None = None
+    created_at: datetime
+    updated_at: datetime
