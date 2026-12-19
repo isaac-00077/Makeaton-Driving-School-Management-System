@@ -19,6 +19,8 @@ from backend.app.modules.enquiries import models as enquiries_models  # noqa: F4
 from backend.app.modules.learners import models as learners_models  # noqa: F401
 from backend.app.modules.instructors import models as instructors_models  # noqa: F401
 from backend.app.modules.vehicles import models as vehicles_models  # noqa: F401
+from backend.app.modules.courses import models as courses_models  # noqa: F401
+from backend.app.modules.enrollments import models as enrollments_models  # noqa: F401
 
 config = context.config
 

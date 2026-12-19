@@ -261,6 +261,10 @@ def convert_enquiry_to_learner(db: Session, enquiry_id: UUID) -> Learner:
 
     return db.scalar(
         select(Learner)
-        .options(selectinload(Learner.enquiry))
+        .options(
+            selectinload(Learner.enquiry),
+            selectinload(Learner.assigned_instructor),
+            selectinload(Learner.assigned_vehicle),
+        )
         .where(Learner.id == learner.id)
     )

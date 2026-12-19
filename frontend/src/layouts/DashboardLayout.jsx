@@ -6,6 +6,7 @@ import {
   CalendarClock,
   Car,
   ChevronRight,
+  ClipboardList,
   CreditCard,
   FileBadge2,
   GraduationCap,
@@ -25,13 +26,14 @@ const ACTIVE_NAV_ITEMS = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
   { label: 'Enquiries', to: '/enquiries', icon: MessageSquarePlus },
   { label: 'Learners', to: '/learners', icon: GraduationCap },
+  { label: 'Courses', to: '/courses', icon: BookOpen },
+  { label: 'Enrollments', to: '/enrollments', icon: ClipboardList },
   { label: 'Instructors', to: '/instructors', icon: UserCheck },
   { label: 'Vehicles', to: '/vehicles', icon: Car },
 ]
 
 // Future modules integrated in upcoming phases
 const FUTURE_NAV_ITEMS = [
-  { label: 'Courses', icon: BookOpen, disabled: true },
   { label: 'Scheduling', icon: CalendarClock, disabled: true },
   { label: 'Licence Management', icon: FileBadge2, disabled: true },
   { label: 'Payments', icon: CreditCard, disabled: true },
@@ -77,6 +79,28 @@ function getRouteMeta(pathname) {
     return {
       title: 'Vehicle Management',
       breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Vehicles' }],
+    }
+  }
+  if (pathname.startsWith('/courses')) {
+    return {
+      title: 'Course Management',
+      breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Courses' }],
+    }
+  }
+  if (pathname.match(/^\/enrollments\/[^/]+$/)) {
+    return {
+      title: 'Enrollment Details',
+      breadcrumbs: [
+        { label: 'Dashboard', to: '/' },
+        { label: 'Enrollments', to: '/enrollments' },
+        { label: 'Details' },
+      ],
+    }
+  }
+  if (pathname.startsWith('/enrollments')) {
+    return {
+      title: 'Enrollment Management',
+      breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Enrollments' }],
     }
   }
   return {
