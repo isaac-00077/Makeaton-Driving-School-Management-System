@@ -33,6 +33,7 @@ frontend/.vite/
 # Logs & local artifacts
 *.log
 logs/
+.runtime/
 *.sql
 *.dump
 *.bak

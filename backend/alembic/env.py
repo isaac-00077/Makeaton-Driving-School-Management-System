@@ -17,10 +17,8 @@ from backend.app.database import Base
 from backend.app.modules.auth import models as auth_models  # noqa: F401
 from backend.app.modules.enquiries import models as enquiries_models  # noqa: F401
 from backend.app.modules.learners import models as learners_models  # noqa: F401
-
-# Future developer integration:
-# from backend.app.modules.instructors import models as instructors_models  # noqa: F401
-# from backend.app.modules.vehicles import models as vehicles_models  # noqa: F401
+from backend.app.modules.instructors import models as instructors_models  # noqa: F401
+from backend.app.modules.vehicles import models as vehicles_models  # noqa: F401
 
 config = context.config
 

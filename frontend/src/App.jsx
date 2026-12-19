@@ -6,9 +6,11 @@ import { AuthProvider } from './context/AuthContext'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { DashboardPage } from './pages/Dashboard'
 import { EnquiriesPage } from './pages/enquiries/EnquiriesPage'
+import { InstructorsPage } from './pages/instructors/InstructorsPage'
 import { LearnerProfilePage } from './pages/learners/LearnerProfilePage'
 import { LearnersPage } from './pages/learners/LearnersPage'
 import { LoginPage } from './pages/Login'
+import { VehiclesPage } from './pages/vehicles/VehiclesPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -34,11 +36,8 @@ export function App() {
                 <Route path="/enquiries" element={<EnquiriesPage />} />
                 <Route path="/learners" element={<LearnersPage />} />
                 <Route path="/learners/:learnerId" element={<LearnerProfilePage />} />
-
-                {/* Future developer integration routes:
                 <Route path="/instructors" element={<InstructorsPage />} />
                 <Route path="/vehicles" element={<VehiclesPage />} />
-                */}
               </Route>
             </Route>
 

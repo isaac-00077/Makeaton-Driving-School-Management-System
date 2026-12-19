@@ -106,10 +106,14 @@ def TestSessionLocal(test_engine):
 def clean_tables(test_engine) -> Generator[None, None, None]:
     """Reset application tables around each DB test on the dedicated test database."""
     with test_engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE learners, enquiries, users RESTART IDENTITY CASCADE"))
+        conn.execute(
+            text("TRUNCATE TABLE learners, enquiries, instructors, vehicles, users RESTART IDENTITY CASCADE")
+        )
     yield
     with test_engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE learners, enquiries, users RESTART IDENTITY CASCADE"))
+        conn.execute(
+            text("TRUNCATE TABLE learners, enquiries, instructors, vehicles, users RESTART IDENTITY CASCADE")
+        )
 
 
 @pytest.fixture
