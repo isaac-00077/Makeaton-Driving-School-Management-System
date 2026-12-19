@@ -224,7 +224,7 @@ export function LearnersPage() {
                   <tr>
                     <th className="px-4 py-3">Learner</th>
                     <th className="px-4 py-3">Vehicle</th>
-                    <th className="px-4 py-3">Learner Licence</th>
+                    <th className="px-4 py-3">Assigned Resources</th>
                     <th className="px-4 py-3">Origin</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3">Registered</th>
@@ -247,10 +247,19 @@ export function LearnersPage() {
                         <VehicleBadge vehicle={learner.preferred_vehicle} />
                       </td>
                       <td className="px-4 py-3.5 text-slate-600">
-                        {learner.has_learner_licence ? (
-                          <span className="text-xs font-medium text-emerald-700">Available</span>
+                        {learner.assigned_instructor || learner.assigned_vehicle ? (
+                          <div className="space-y-0.5 text-xs">
+                            <p className="font-medium text-slate-800">
+                              {learner.assigned_instructor?.full_name ?? 'No instructor'}
+                            </p>
+                            <p className="text-slate-500">
+                              {learner.assigned_vehicle
+                                ? `${learner.assigned_vehicle.name} (${learner.assigned_vehicle.registration_number})`
+                                : 'No vehicle'}
+                            </p>
+                          </div>
                         ) : (
-                          <span className="text-xs text-slate-500">Not yet</span>
+                          <span className="text-xs text-slate-400">Unassigned</span>
                         )}
                       </td>
                       <td className="px-4 py-3.5">

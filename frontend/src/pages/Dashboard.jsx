@@ -4,8 +4,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowRight,
+  BookOpen,
   Car,
   CheckCircle2,
+  ClipboardList,
   GraduationCap,
   Inbox,
   Loader2,
@@ -128,6 +130,20 @@ export function DashboardPage() {
       icon: Car,
       accent: 'text-cyan-600 bg-cyan-50',
       sub: `${summary?.available_vehicles ?? 0} available · ${summary?.car_count ?? 0} cars, ${summary?.scooter_count ?? 0} scooters`,
+    },
+    {
+      label: 'Active Courses',
+      value: summary?.active_courses ?? 0,
+      icon: BookOpen,
+      accent: 'text-indigo-600 bg-indigo-50',
+      sub: 'Open for new enrollments',
+    },
+    {
+      label: 'Enrollments',
+      value: summary?.total_enrollments ?? 0,
+      icon: ClipboardList,
+      accent: 'text-emerald-600 bg-emerald-50',
+      sub: `${summary?.active_enrollments ?? 0} active · ${summary?.completed_enrollments ?? 0} completed`,
     },
   ]
 

@@ -28,6 +28,51 @@ class OriginalEnquirySummary(BaseModel):
     created_at: datetime
 
 
+class AssignedInstructorSummary(BaseModel):
+    """Lightweight representation of a learner's assigned instructor."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    full_name: str
+    phone: str
+    gender: str
+    vehicle_qualification: str
+    shift_start: time
+    shift_end: time
+    status: str
+
+
+class AssignedVehicleSummary(BaseModel):
+    """Lightweight representation of a learner's assigned vehicle."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    registration_number: str
+    name: str
+    vehicle_type: VehicleType
+    model: str
+    is_dual_control: bool
+    status: str
+
+
+class RecommendedInstructor(AssignedInstructorSummary):
+    """Available instructor candidate annotated with preference match flags."""
+
+    matches_gender: bool
+    matches_shift: bool
+    is_perfect_match: bool
+
+
+class LearnerRecommendationsResponse(BaseModel):
+    """Smart matching candidates for a specific learner."""
+
+    learner_id: UUID
+    instructors: list[RecommendedInstructor]
+    vehicles: list[AssignedVehicleSummary]
+
+
 class LearnerCreate(BaseModel):
     """Payload for direct learner registration (enquiry_id is intentionally disallowed)."""
 
@@ -44,6 +89,8 @@ class LearnerCreate(BaseModel):
     has_learner_licence: bool = False
     preferred_instructor_gender: InstructorGenderPreference | None = None
     notes: str | None = Field(default=None, max_length=2000)
+    assigned_instructor_id: UUID | None = None
+    assigned_vehicle_id: UUID | None = None
 
     @field_validator("full_name")
     @classmethod
@@ -77,7 +124,7 @@ class LearnerCreate(BaseModel):
 
 
 class LearnerUpdate(BaseModel):
-    """Partial update payload for a learner profile."""
+    """Partial update payload for a learner profile or resource assignment."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -92,6 +139,8 @@ class LearnerUpdate(BaseModel):
     has_learner_licence: bool | None = None
     preferred_instructor_gender: InstructorGenderPreference | None = None
     notes: str | None = Field(default=None, max_length=2000)
+    assigned_instructor_id: UUID | None = None
+    assigned_vehicle_id: UUID | None = None
 
     @field_validator("full_name")
     @classmethod
@@ -129,12 +178,14 @@ class LearnerUpdate(BaseModel):
 
 
 class LearnerResponse(BaseModel):
-    """Full learner response including optional original enquiry summary."""
+    """Full learner response including optional enquiry and assigned resources."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     enquiry_id: UUID | None = None
+    assigned_instructor_id: UUID | None = None
+    assigned_vehicle_id: UUID | None = None
     full_name: str
     phone: str
     email: str | None = None
@@ -150,3 +201,5 @@ class LearnerResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     enquiry: OriginalEnquirySummary | None = None
+    assigned_instructor: AssignedInstructorSummary | None = None
+    assigned_vehicle: AssignedVehicleSummary | None = None

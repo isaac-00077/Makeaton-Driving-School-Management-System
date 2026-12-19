@@ -158,3 +158,68 @@ export function SourceBadge({ source }) {
     </span>
   )
 }
+
+const ENROLLMENT_STATUS_STYLES = {
+  ACTIVE: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  COMPLETED: 'bg-blue-50 text-blue-700 border-blue-200',
+  CANCELLED: 'bg-slate-100 text-slate-600 border-slate-200',
+}
+
+const ENROLLMENT_STATUS_LABELS = {
+  ACTIVE: 'Active',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+}
+
+export function EnrollmentStatusBadge({ status }) {
+  const dot =
+    status === 'ACTIVE'
+      ? 'bg-emerald-500'
+      : status === 'COMPLETED'
+        ? 'bg-blue-500'
+        : 'bg-slate-400'
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${ENROLLMENT_STATUS_STYLES[status] ?? 'bg-slate-100 text-slate-600 border-slate-200'}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+      {ENROLLMENT_STATUS_LABELS[status] ?? status}
+    </span>
+  )
+}
+
+export function PricingTypeBadge({ pricingType }) {
+  const isPackage = pricingType === 'PACKAGE'
+  return (
+    <span
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${
+        isPackage
+          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+          : 'bg-amber-50 text-amber-700 border-amber-200'
+      }`}
+    >
+      {isPackage ? 'Package' : 'Per Lesson'}
+    </span>
+  )
+}
+
+const TXN_TYPE_STYLES = {
+  INITIAL_ALLOCATION: 'bg-blue-50 text-blue-700 border-blue-200',
+  EXTRA_ALLOCATION: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  RESERVE: 'bg-amber-50 text-amber-700 border-amber-200',
+  RELEASE: 'bg-slate-100 text-slate-700 border-slate-200',
+  CONSUME_RESERVED: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  CONSUME_UNRESERVED: 'bg-violet-50 text-violet-700 border-violet-200',
+  ADJUSTMENT_ADD: 'bg-teal-50 text-teal-700 border-teal-200',
+  ADJUSTMENT_REMOVE: 'bg-red-50 text-red-700 border-red-200',
+}
+
+export function TransactionTypeBadge({ type }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TXN_TYPE_STYLES[type] ?? 'bg-slate-100 text-slate-700 border-slate-200'}`}
+    >
+      {type.replaceAll('_', ' ')}
+    </span>
+  )
+}
