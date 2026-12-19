@@ -1,31 +1,43 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
+  BookOpen,
   Calendar,
+  Car,
+  CheckCircle2,
   Loader2,
   Mail,
   MapPin,
   MessageSquarePlus,
   Pencil,
   Phone,
+  Plus,
   ShieldCheck,
+  Sparkles,
   UserCheck,
   UserMinus,
+  Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import {
   EnquiryStatusBadge,
+  EnrollmentStatusBadge,
+  InstructorStatusBadge,
   LearnerStatusBadge,
+  QualificationBadge,
   SourceBadge,
   VehicleBadge,
+  VehicleStatusBadge,
 } from '../../components/StatusBadge'
 import { extractApiError } from '../../services/api'
+import { createEnrollment, fetchLearnerEnrollments } from '../../services/enrollments'
 import {
   deactivateLearner,
   fetchLearner,
+  fetchLearnerRecommendations,
   reactivateLearner,
   updateLearner,
 } from '../../services/learners'
@@ -36,12 +48,17 @@ import {
   formatTime12Hour,
   getInitials,
 } from '../../utils/format'
+import { EnrollLearnerModal } from '../enrollments/EnrollLearnerModal'
 import { LearnerFormModal } from './LearnerFormModal'
 
 export function LearnerProfilePage() {
   const { learnerId } = useParams()
   const queryClient = useQueryClient()
   const [editOpen, setEditOpen] = useState(false)
+  const [assignOpen, setAssignOpen] = useState(false)
+  const [enrollOpen, setEnrollOpen] = useState(false)
+  const [selectedInstructorId, setSelectedInstructorId] = useState('')
+  const [selectedVehicleId, setSelectedVehicleId] = useState('')
   const [confirmAction, setConfirmAction] = useState(null)
 
   const learnerQuery = useQuery({
@@ -50,11 +67,43 @@ export function LearnerProfilePage() {
     enabled: Boolean(learnerId),
   })
 
+  const enrollmentsQuery = useQuery({
+    queryKey: ['learner-enrollments', learnerId],
+    queryFn: () => fetchLearnerEnrollments(learnerId),
+    enabled: Boolean(learnerId),
+  })
+
+  const recommendationsQuery = useQuery({
+    queryKey: ['learner-recommendations', learnerId],
+    queryFn: () => fetchLearnerRecommendations(learnerId),
+    enabled: Boolean(learnerId) && assignOpen,
+  })
+
+  useEffect(() => {
+    if (learnerQuery.data) {
+      setSelectedInstructorId(learnerQuery.data.assigned_instructor_id ?? '')
+      setSelectedVehicleId(learnerQuery.data.assigned_vehicle_id ?? '')
+    }
+  }, [learnerQuery.data, assignOpen])
+
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['learner', learnerId] })
+    queryClient.invalidateQueries({ queryKey: ['learner-recommendations', learnerId] })
+    queryClient.invalidateQueries({ queryKey: ['learner-enrollments', learnerId] })
+    queryClient.invalidateQueries({ queryKey: ['enrollments'] })
     queryClient.invalidateQueries({ queryKey: ['learners'] })
     queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] })
   }
+
+  const enrollMutation = useMutation({
+    mutationFn: (payload) => createEnrollment(payload),
+    onSuccess: (enrollment) => {
+      toast.success(`Enrolled in ${enrollment.course?.name ?? 'course'}.`)
+      setEnrollOpen(false)
+      invalidate()
+    },
+    onError: (err) => toast.error(extractApiError(err, 'Failed to enroll learner.')),
+  })
 
   const updateMutation = useMutation({
     mutationFn: ({ id, payload }) => updateLearner(id, payload),
@@ -64,6 +113,16 @@ export function LearnerProfilePage() {
       invalidate()
     },
     onError: (err) => toast.error(extractApiError(err, 'Failed to update learner profile.')),
+  })
+
+  const assignmentMutation = useMutation({
+    mutationFn: (payload) => updateLearner(learnerId, payload),
+    onSuccess: () => {
+      toast.success('Instructor & vehicle assignment updated.')
+      setAssignOpen(false)
+      invalidate()
+    },
+    onError: (err) => toast.error(extractApiError(err, 'Failed to save assignment.')),
   })
 
   const statusMutation = useMutation({
@@ -104,6 +163,14 @@ export function LearnerProfilePage() {
   }
 
   const learner = learnerQuery.data
+  const recs = recommendationsQuery.data
+
+  const handleSaveAssignment = () => {
+    assignmentMutation.mutate({
+      assigned_instructor_id: selectedInstructorId || null,
+      assigned_vehicle_id: selectedVehicleId || null,
+    })
+  }
 
   return (
     <div className="space-y-6">
@@ -179,9 +246,255 @@ export function LearnerProfilePage() {
       {/* Details Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {/* Assigned Instructor & Vehicle */}
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  Assigned Instructor &amp; Vehicle
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Matched by vehicle type, shift window, and instructor gender preference.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssignOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {assignOpen
+                  ? 'Cancel'
+                  : learner.assigned_instructor || learner.assigned_vehicle
+                    ? 'Change Assignment'
+                    : 'Assign Resources'}
+              </button>
+            </div>
+
+            {!assignOpen ? (
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                    <Users className="h-3.5 w-3.5" />
+                    Instructor
+                  </div>
+                  {learner.assigned_instructor ? (
+                    <div className="mt-2.5 space-y-1.5">
+                      <p className="text-sm font-semibold text-slate-900">
+                        {learner.assigned_instructor.full_name}
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        {learner.assigned_instructor.phone} ·{' '}
+                        {formatLabel(learner.assigned_instructor.gender)}
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        Shift: {formatTime12Hour(learner.assigned_instructor.shift_start)} –{' '}
+                        {formatTime12Hour(learner.assigned_instructor.shift_end)}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        <QualificationBadge
+                          qualification={learner.assigned_instructor.vehicle_qualification}
+                        />
+                        <InstructorStatusBadge status={learner.assigned_instructor.status} />
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-sm text-slate-500">Not assigned yet.</p>
+                  )}
+                </div>
+
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                    <Car className="h-3.5 w-3.5" />
+                    Training Vehicle
+                  </div>
+                  {learner.assigned_vehicle ? (
+                    <div className="mt-2.5 space-y-1.5">
+                      <p className="text-sm font-semibold text-slate-900">
+                        {learner.assigned_vehicle.name}
+                      </p>
+                      <p className="font-mono text-xs font-medium text-slate-700">
+                        {learner.assigned_vehicle.registration_number}
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        {learner.assigned_vehicle.model}
+                        {learner.assigned_vehicle.is_dual_control ? ' · Dual Control' : ''}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        <VehicleBadge vehicle={learner.assigned_vehicle.vehicle_type} />
+                        <VehicleStatusBadge status={learner.assigned_vehicle.status} />
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-sm text-slate-500">Not assigned yet.</p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-4 rounded-lg border border-blue-200 bg-blue-50/40 p-4">
+                {recommendationsQuery.isLoading ? (
+                  <div className="flex items-center gap-2 py-4 text-sm text-slate-600">
+                    <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                    Finding matching available instructors &amp; vehicles...
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <label
+                        htmlFor="assign-instructor"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Instructor (Available &amp; qualified for {learner.preferred_vehicle})
+                      </label>
+                      <select
+                        id="assign-instructor"
+                        value={selectedInstructorId}
+                        onChange={(e) => setSelectedInstructorId(e.target.value)}
+                        className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                      >
+                        <option value="">— Unassigned —</option>
+                        {(recs?.instructors ?? []).map((ins) => {
+                          const tags = []
+                          if (ins.is_perfect_match) tags.push('Best Match')
+                          else {
+                            if (ins.matches_shift) tags.push('Shift Match')
+                            if (ins.matches_gender) tags.push('Gender Match')
+                          }
+                          const tagStr = tags.length ? ` [${tags.join(', ')}]` : ''
+                          return (
+                            <option key={ins.id} value={ins.id}>
+                              {ins.full_name} ({formatLabel(ins.gender)},{' '}
+                              {ins.vehicle_qualification}, {formatTime12Hour(ins.shift_start)}–
+                              {formatTime12Hour(ins.shift_end)}){tagStr}
+                            </option>
+                          )
+                        })}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="assign-vehicle"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Vehicle (Available {learner.preferred_vehicle})
+                      </label>
+                      <select
+                        id="assign-vehicle"
+                        value={selectedVehicleId}
+                        onChange={(e) => setSelectedVehicleId(e.target.value)}
+                        className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                      >
+                        <option value="">— Unassigned —</option>
+                        {(recs?.vehicles ?? []).map((veh) => (
+                          <option key={veh.id} value={veh.id}>
+                            {veh.name} ({veh.registration_number}) — {veh.model}
+                            {veh.is_dual_control ? ' [Dual Control]' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedInstructorId('')
+                          setSelectedVehicleId('')
+                        }}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        Clear Both
+                      </button>
+                      <button
+                        type="button"
+                        disabled={assignmentMutation.isPending}
+                        onClick={handleSaveAssignment}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                      >
+                        {assignmentMutation.isPending ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        )}
+                        Save Assignment
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* Course Enrollments */}
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">Course Enrollments</h3>
+                <p className="text-xs text-slate-500">
+                  Active and historical course packages and lesson credits.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEnrollOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Enroll in Course
+              </button>
+            </div>
+
+            {enrollmentsQuery.isLoading ? (
+              <div className="flex items-center gap-2 py-6 text-sm text-slate-500">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Loading enrollments...
+              </div>
+            ) : !enrollmentsQuery.data || enrollmentsQuery.data.length === 0 ? (
+              <div className="mt-4 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center text-sm text-slate-500">
+                <BookOpen className="mx-auto mb-2 h-5 w-5 text-slate-400" />
+                Not enrolled in any course yet.
+              </div>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {enrollmentsQuery.data.map((enr) => (
+                  <Link
+                    key={enr.id}
+                    to={`/enrollments/${enr.id}`}
+                    className="flex flex-col justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-4 transition hover:border-blue-300 hover:bg-blue-50/30 sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold text-slate-900">
+                          {enr.course?.name ?? 'Course'}
+                        </p>
+                        <EnrollmentStatusBadge status={enr.status} />
+                      </div>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Enrolled {formatDateIST(enr.enrollment_date)} · Fee: ₹
+                        {Number(enr.agreed_price).toLocaleString('en-IN')} · {enr.duration_minutes}m lessons
+                      </p>
+                    </div>
+                    <div className="text-left sm:text-right">
+                      <p className="text-sm font-semibold text-emerald-700">
+                        {enr.available_lessons} available
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {enr.remaining_lessons} rem / {enr.total_lessons} total
+                        {enr.reserved_lessons > 0 ? ` (${enr.reserved_lessons} rsv)` : ''}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
           {/* Personal & Contact */}
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h3 className="text-base font-semibold text-slate-900">Personal &amp; Contact Information</h3>
+            <h3 className="text-base font-semibold text-slate-900">
+              Personal &amp; Contact Information
+            </h3>
             <dl className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs font-medium text-slate-500">Full Name</dt>
@@ -256,26 +569,6 @@ export function LearnerProfilePage() {
               </div>
             </dl>
           </section>
-
-          {/* Future sections placeholder */}
-          <section className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6">
-            <h3 className="text-sm font-semibold text-slate-700">Upcoming Modules</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Course enrollments, lesson schedules, payments, and licence processing are not
-              implemented in Phase 1.
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {['Enrollments', 'Lessons', 'Payments', 'Licence Status'].map((section) => (
-                <div
-                  key={section}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-center"
-                >
-                  <p className="text-xs font-medium text-slate-600">{section}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-400">Coming soon</p>
-                </div>
-              ))}
-            </div>
-          </section>
         </div>
 
         {/* Right sidebar */}
@@ -344,6 +637,14 @@ export function LearnerProfilePage() {
           </section>
         </div>
       </div>
+
+      <EnrollLearnerModal
+        open={enrollOpen}
+        preselectedLearnerId={learner.id}
+        isSubmitting={enrollMutation.isPending}
+        onClose={() => setEnrollOpen(false)}
+        onSubmit={(payload) => enrollMutation.mutate(payload)}
+      />
 
       <LearnerFormModal
         open={editOpen}

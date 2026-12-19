@@ -1,3 +1,4 @@
+import { Scheduling } from './pages/scheduling/Scheduling'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
@@ -5,7 +6,10 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { DashboardPage } from './pages/Dashboard'
+import { CoursesPage } from './pages/courses/CoursesPage'
 import { EnquiriesPage } from './pages/enquiries/EnquiriesPage'
+import { EnrollmentDetailPage } from './pages/enrollments/EnrollmentDetailPage'
+import { EnrollmentsPage } from './pages/enrollments/EnrollmentsPage'
 import { InstructorsPage } from './pages/instructors/InstructorsPage'
 import { LearnerProfilePage } from './pages/learners/LearnerProfilePage'
 import { LearnersPage } from './pages/learners/LearnersPage'
@@ -38,6 +42,10 @@ export function App() {
                 <Route path="/learners/:learnerId" element={<LearnerProfilePage />} />
                 <Route path="/instructors" element={<InstructorsPage />} />
                 <Route path="/vehicles" element={<VehiclesPage />} />
+                <Route path="/courses" element={<CoursesPage />} />
+                <Route path="/enrollments" element={<EnrollmentsPage />} />
+                <Route path="/enrollments/:enrollmentId" element={<EnrollmentDetailPage />} />
+                <Route path="/scheduling" element={<Scheduling />} />
               </Route>
             </Route>
 

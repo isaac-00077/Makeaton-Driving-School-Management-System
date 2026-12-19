@@ -14,14 +14,19 @@ from backend.app.core.exceptions import register_exception_handlers
 from backend.app.database import get_db
 from backend.app.modules.auth.models import User
 from backend.app.modules.auth.router import router as auth_router
+from backend.app.modules.courses.models import Course
+from backend.app.modules.courses.router import router as courses_router
 from backend.app.modules.enquiries.models import Enquiry, EnquiryStatus
 from backend.app.modules.enquiries.router import router as enquiries_router
+from backend.app.modules.enrollments.models import Enrollment, EnrollmentStatus
+from backend.app.modules.enrollments.router import router as enrollments_router
 from backend.app.modules.instructors.models import Instructor, InstructorStatus
 from backend.app.modules.instructors.router import router as instructors_router
 from backend.app.modules.learners.models import Learner, LearnerStatus
 from backend.app.modules.learners.router import router as learners_router
 from backend.app.modules.vehicles.models import Vehicle, VehicleStatus
 from backend.app.modules.vehicles.router import router as vehicles_router
+from backend.app.modules.scheduling.router import router as scheduling_router
 
 
 class DashboardSummaryResponse(BaseModel):
@@ -48,6 +53,10 @@ class DashboardSummaryResponse(BaseModel):
     inactive_vehicles: int = Field(ge=0)
     car_count: int = Field(ge=0)
     scooter_count: int = Field(ge=0)
+    active_courses: int = Field(ge=0)
+    total_enrollments: int = Field(ge=0)
+    active_enrollments: int = Field(ge=0)
+    completed_enrollments: int = Field(ge=0)
 
 
 def create_app() -> FastAPI:
@@ -57,7 +66,8 @@ def create_app() -> FastAPI:
         description=(
             "Modular backend API for FirstGear Driving School Management System (Pune). "
             "Includes Administrator Authentication, Enquiry Management, Learner Management, "
-            "Instructor Management, and Vehicle Management."
+            "Instructor Management, Vehicle Management, Course Management, Enrollment Management, "
+            "and Lesson Scheduling."
         ),
         docs_url="/docs",
         redoc_url="/redoc",
@@ -106,6 +116,9 @@ def create_app() -> FastAPI:
     app.include_router(learners_router, prefix=settings.api_v1_prefix)
     app.include_router(instructors_router, prefix=settings.api_v1_prefix)
     app.include_router(vehicles_router, prefix=settings.api_v1_prefix)
+    app.include_router(courses_router, prefix=settings.api_v1_prefix)
+    app.include_router(enrollments_router, prefix=settings.api_v1_prefix)
+    app.include_router(scheduling_router, prefix=settings.api_v1_prefix)
 
     @app.get(
         f"{settings.api_v1_prefix}/dashboard/summary",
@@ -147,6 +160,15 @@ def create_app() -> FastAPI:
                 select(Vehicle.vehicle_type, func.count(Vehicle.id)).group_by(Vehicle.vehicle_type)
             ).all()
         }
+        active_courses = int(
+            db.scalar(select(func.count(Course.id)).where(Course.is_active == True)) or 0
+        )
+        enrollment_counts = {
+            row[0]: int(row[1])
+            for row in db.execute(
+                select(Enrollment.status, func.count(Enrollment.id)).group_by(Enrollment.status)
+            ).all()
+        }
 
         total_enquiries = sum(enquiry_counts.values())
         converted_enquiries = enquiry_counts.get(EnquiryStatus.CONVERTED.value, 0)
@@ -178,6 +200,10 @@ def create_app() -> FastAPI:
             inactive_vehicles=vehicle_status_counts.get(VehicleStatus.INACTIVE.value, 0),
             car_count=vehicle_type_counts.get(VehicleType.CAR.value, 0),
             scooter_count=vehicle_type_counts.get(VehicleType.SCOOTER.value, 0),
+            active_courses=active_courses,
+            total_enrollments=sum(enrollment_counts.values()),
+            active_enrollments=enrollment_counts.get(EnrollmentStatus.ACTIVE.value, 0),
+            completed_enrollments=enrollment_counts.get(EnrollmentStatus.COMPLETED.value, 0),
         )
 
     return app

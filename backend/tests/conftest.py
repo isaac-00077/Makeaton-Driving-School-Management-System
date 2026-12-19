@@ -107,12 +107,18 @@ def clean_tables(test_engine) -> Generator[None, None, None]:
     """Reset application tables around each DB test on the dedicated test database."""
     with test_engine.begin() as conn:
         conn.execute(
-            text("TRUNCATE TABLE learners, enquiries, instructors, vehicles, users RESTART IDENTITY CASCADE")
+            text(
+                "TRUNCATE TABLE lesson_credit_transactions, enrollments, courses, "
+                "learners, enquiries, instructors, vehicles, users RESTART IDENTITY CASCADE"
+            )
         )
     yield
     with test_engine.begin() as conn:
         conn.execute(
-            text("TRUNCATE TABLE learners, enquiries, instructors, vehicles, users RESTART IDENTITY CASCADE")
+            text(
+                "TRUNCATE TABLE lesson_credit_transactions, enrollments, courses, "
+                "learners, enquiries, instructors, vehicles, users RESTART IDENTITY CASCADE"
+            )
         )
 
 

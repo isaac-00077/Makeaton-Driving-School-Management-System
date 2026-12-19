@@ -11,6 +11,7 @@ from backend.app.modules.auth.models import User
 from backend.app.modules.learners.models import LearnerStatus
 from backend.app.modules.learners.schemas import (
     LearnerCreate,
+    LearnerRecommendationsResponse,
     LearnerResponse,
     LearnerUpdate,
 )
@@ -18,6 +19,7 @@ from backend.app.modules.learners.service import (
     create_learner,
     deactivate_learner,
     get_learner_or_404,
+    get_learner_recommendations,
     list_learners,
     reactivate_learner,
     update_learner,
@@ -75,6 +77,16 @@ def get_learner(
     return LearnerResponse.model_validate(learner)
 
 
+@router.get("/{learner_id}/recommendations", response_model=LearnerRecommendationsResponse)
+def get_learner_recommendations_endpoint(
+    learner_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    _: Annotated[User, Depends(require_admin)],
+) -> LearnerRecommendationsResponse:
+    """Return available instructors and vehicles matched to a learner's preferences."""
+    return get_learner_recommendations(db, learner_id)
+
+
 @router.patch("/{learner_id}", response_model=LearnerResponse)
 def patch_learner(
     learner_id: UUID,
@@ -82,7 +94,7 @@ def patch_learner(
     db: Annotated[Session, Depends(get_db)],
     _: Annotated[User, Depends(require_admin)],
 ) -> LearnerResponse:
-    """Partially update an existing learner profile."""
+    """Partially update an existing learner profile or resource assignments."""
     learner = update_learner(db, learner_id, payload)
     return LearnerResponse.model_validate(learner)
 

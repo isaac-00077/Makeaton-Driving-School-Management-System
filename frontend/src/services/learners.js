@@ -37,3 +37,8 @@ export async function reactivateLearner(id) {
   const { data } = await api.patch(`/learners/${id}/reactivate`)
   return data
 }
+
+export async function fetchLearnerRecommendations(id) {
+  const { data } = await api.get(`/learners/${id}/recommendations`)
+  return data
+}

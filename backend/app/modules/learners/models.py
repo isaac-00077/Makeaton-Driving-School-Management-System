@@ -21,6 +21,8 @@ from backend.app.database import Base, TimestampMixin
 
 if TYPE_CHECKING:
     from backend.app.modules.enquiries.models import Enquiry
+    from backend.app.modules.instructors.models import Instructor
+    from backend.app.modules.vehicles.models import Vehicle
 
 
 class LearnerStatus(StrEnum):
@@ -60,6 +62,18 @@ class Learner(Base, TimestampMixin):
         unique=True,
         index=True,
     )
+    assigned_instructor_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("instructors.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    assigned_vehicle_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("vehicles.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     full_name: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     phone: Mapped[str] = mapped_column(String(15), nullable=False, index=True)
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -87,4 +101,12 @@ class Learner(Base, TimestampMixin):
     enquiry: Mapped["Enquiry | None"] = relationship(
         "Enquiry",
         back_populates="learner",
+    )
+    assigned_instructor: Mapped["Instructor | None"] = relationship(
+        "Instructor",
+        foreign_keys=[assigned_instructor_id],
+    )
+    assigned_vehicle: Mapped["Vehicle | None"] = relationship(
+        "Vehicle",
+        foreign_keys=[assigned_vehicle_id],
     )
