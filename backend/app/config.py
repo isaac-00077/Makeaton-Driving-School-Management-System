@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Optional
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     api_v1_prefix: str = "/api/v1"
     debug: bool = False
+    lesson_slot_minutes: int = Field(default=15, ge=1, le=120)
+    no_show_consumes_credit: bool = True
 
     # PostgreSQL
     db_host: str = "localhost"

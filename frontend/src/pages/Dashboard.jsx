@@ -1,3 +1,4 @@
+import { LessonStats } from './scheduling/Scheduling'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
@@ -199,6 +200,7 @@ export function DashboardPage() {
         })}
       </div>
 
+      <LessonStats />
       {/* Recent lists */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Recent Enquiries */}
