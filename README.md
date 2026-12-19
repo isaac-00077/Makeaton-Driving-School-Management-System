@@ -2,15 +2,19 @@
 
 Modular Driving School Management System built for **FirstGear** (Pune, India) — handling ~120 new learners/month, 12 dual-control cars, 6 scooters, and 10 instructors.
 
-This repository includes **Integration Round 1**:
+This repository includes **Rounds 1, 2 & 3**:
 - Administrator authentication (Argon2 + JWT)
-- Enquiry management (phone, WhatsApp, walk-in leads)
-- Atomic enquiry-to-learner conversion (`SELECT ... FOR UPDATE` + unique FK constraint)
-- Learner management (direct registration, profile view, edit, deactivate/reactivate)
-- Instructor management (qualifications, shifts, hourly rate, availability)
-- Vehicle management (cars & scooters, dual-control flag, odometer, status)
-- Live dashboard summary metrics across enquiries, learners, instructors, and vehicles
+- Enquiry management & atomic enquiry-to-learner conversion (`SELECT ... FOR UPDATE`)
+- Learner, Instructor, and Vehicle management
+- Course catalogue, Enrollment management & Lesson Credit Ledger
+- Lesson Scheduling (PostgreSQL `btree_gist` exclusion constraints)
+- **Round 3 — Lesson Progress & Skill Assessments** (skills catalogue, ratings, readiness, theory/simulator sessions)
+- **Round 3 — Document Management & Electronic Signature Capture** (private uploads, magic-byte validation, canvas signature pad)
+- **Round 3 — Theory Learning & Mock Tests** (32 seeded MCQs with inline SVG road signs, timed snapshot exams)
+- **Round 3 — Licence & RTO Management** (workflow tracking, LL eligibility math, bidirectional RTO test conflicts, government fees)
 - Responsive React + JavaScript administrator dashboard
+
+> See [docs/ROUND3_TRAINING_LICENCE.md](docs/ROUND3_TRAINING_LICENCE.md) for the complete Round 3 architecture, seeds, endpoints, and security notes.
 
 ---
 

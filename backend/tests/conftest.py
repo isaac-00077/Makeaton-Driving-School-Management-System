@@ -108,7 +108,13 @@ def clean_tables(test_engine) -> Generator[None, None, None]:
     with test_engine.begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE TABLE lesson_credit_transactions, enrollments, courses, "
+                "TRUNCATE TABLE government_fee_records, licence_status_history, permanent_licences, "
+                "driving_test_attempts, learner_licences, licence_applications, "
+                "mock_test_answers, mock_test_attempt_questions, mock_test_attempts, mock_tests, "
+                "theory_question_options, theory_questions, "
+                "learner_signatures, document_verification_history, learner_documents, "
+                "training_sessions, learner_readiness, lesson_skill_ratings, lesson_assessments, skills, "
+                "lessons, lesson_credit_transactions, enrollments, courses, "
                 "learners, enquiries, instructors, vehicles, users RESTART IDENTITY CASCADE"
             )
         )
@@ -116,7 +122,13 @@ def clean_tables(test_engine) -> Generator[None, None, None]:
     with test_engine.begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE TABLE lesson_credit_transactions, enrollments, courses, "
+                "TRUNCATE TABLE government_fee_records, licence_status_history, permanent_licences, "
+                "driving_test_attempts, learner_licences, licence_applications, "
+                "mock_test_answers, mock_test_attempt_questions, mock_test_attempts, mock_tests, "
+                "theory_question_options, theory_questions, "
+                "learner_signatures, document_verification_history, learner_documents, "
+                "training_sessions, learner_readiness, lesson_skill_ratings, lesson_assessments, skills, "
+                "lessons, lesson_credit_transactions, enrollments, courses, "
                 "learners, enquiries, instructors, vehicles, users RESTART IDENTITY CASCADE"
             )
         )

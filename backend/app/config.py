@@ -27,6 +27,15 @@ class Settings(BaseSettings):
     lesson_slot_minutes: int = Field(default=15, ge=1, le=120)
     no_show_consumes_credit: bool = True
 
+    # Document & signature storage (private local directory outside frontend/public)
+    upload_dir: str = str(ROOT_DIR / "storage" / "uploads")
+    max_upload_size_bytes: int = Field(default=5 * 1024 * 1024, gt=0)
+
+    # Licence rules (centralized & configurable)
+    ll_min_test_days: int = Field(default=30, ge=0)
+    ll_validity_months: int = Field(default=6, ge=1)
+    rto_retest_wait_days: int = Field(default=0, ge=0)
+
     # PostgreSQL
     db_host: str = "localhost"
     db_port: int = 5432

@@ -14,6 +14,11 @@ import { InstructorsPage } from './pages/instructors/InstructorsPage'
 import { LearnerProfilePage } from './pages/learners/LearnerProfilePage'
 import { LearnersPage } from './pages/learners/LearnersPage'
 import { LoginPage } from './pages/Login'
+import { DocumentsPage } from './pages/documents/DocumentsPage'
+import { LicenceDetailPage } from './pages/licences/LicenceDetailPage'
+import { LicencesPage } from './pages/licences/LicencesPage'
+import { ProgressPage } from './pages/progress/ProgressPage'
+import { TheoryPage } from './pages/theory/TheoryPage'
 import { VehiclesPage } from './pages/vehicles/VehiclesPage'
 
 const queryClient = new QueryClient({
@@ -46,6 +51,11 @@ export function App() {
                 <Route path="/enrollments" element={<EnrollmentsPage />} />
                 <Route path="/enrollments/:enrollmentId" element={<EnrollmentDetailPage />} />
                 <Route path="/scheduling" element={<Scheduling />} />
+                <Route path="/progress" element={<ProgressPage />} />
+                <Route path="/documents" element={<DocumentsPage />} />
+                <Route path="/theory" element={<TheoryPage />} />
+                <Route path="/licences" element={<LicencesPage />} />
+                <Route path="/licences/:applicationId" element={<LicenceDetailPage />} />
               </Route>
             </Route>
 

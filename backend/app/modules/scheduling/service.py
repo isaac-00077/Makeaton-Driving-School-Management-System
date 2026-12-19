@@ -87,11 +87,34 @@ def vehicle_error(v, e):
 
 
 def overlaps(db, start, end, exclude=None):
+    from sqlalchemy import inspect as sa_inspect
+    from types import SimpleNamespace
     query = select(Lesson).where(Lesson.status.in_(BLOCKING),
                                  Lesson.start_time < end, Lesson.end_time > start)
     if exclude:
         query = query.where(Lesson.id != exclude)
-    return db.scalars(query).all()
+    rows = list(db.scalars(query).all())
+    # Also block practical lessons overlapping confirmed RTO driving test appointments
+    if sa_inspect(db.connection()).has_table("driving_test_attempts"):
+        from backend.app.modules.licences.models import DrivingTestAttempt
+        dt_rows = db.scalars(
+            select(DrivingTestAttempt).where(
+                DrivingTestAttempt.status == "SCHEDULED",
+                DrivingTestAttempt.appointment_time < end,
+                DrivingTestAttempt.end_time > start,
+            )
+        ).all()
+        for dt in dt_rows:
+            rows.append(
+                SimpleNamespace(
+                    learner_id=dt.learner_id,
+                    instructor_id=dt.instructor_id,
+                    vehicle_id=dt.vehicle_id,
+                    start_time=dt.appointment_time,
+                    end_time=dt.end_time,
+                )
+            )
+    return rows
 
 
 def availability(db, port, enrollment_id, day, instructor_id=None, vehicle_id=None, lesson_id=None):

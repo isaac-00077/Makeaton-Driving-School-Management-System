@@ -223,3 +223,95 @@ export function TransactionTypeBadge({ type }) {
     </span>
   )
 }
+
+const READINESS_STYLES = {
+  NOT_ASSESSED: 'bg-slate-100 text-slate-600 border-slate-200',
+  NEEDS_PRACTICE: 'bg-amber-50 text-amber-700 border-amber-200',
+  ALMOST_READY: 'bg-blue-50 text-blue-700 border-blue-200',
+  READY: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+}
+
+const READINESS_LABELS = {
+  NOT_ASSESSED: 'Not Assessed',
+  NEEDS_PRACTICE: 'Needs Practice',
+  ALMOST_READY: 'Almost Ready',
+  READY: 'Ready',
+}
+
+export function ReadinessBadge({ status }) {
+  const key = status || 'NOT_ASSESSED'
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${READINESS_STYLES[key] ?? READINESS_STYLES.NOT_ASSESSED}`}
+    >
+      {READINESS_LABELS[key] ?? key.replaceAll('_', ' ')}
+    </span>
+  )
+}
+
+const DOC_STATUS_STYLES = {
+  PENDING: 'bg-amber-50 text-amber-700 border-amber-200',
+  VERIFIED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  REJECTED: 'bg-red-50 text-red-700 border-red-200',
+  EXPIRED: 'bg-slate-100 text-slate-600 border-slate-200',
+}
+
+const DOC_STATUS_LABELS = {
+  PENDING: 'Pending',
+  VERIFIED: 'Verified',
+  REJECTED: 'Rejected',
+  EXPIRED: 'Expired',
+}
+
+export function DocumentStatusBadge({ status }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${DOC_STATUS_STYLES[status] ?? 'bg-slate-100 text-slate-600 border-slate-200'}`}
+    >
+      {DOC_STATUS_LABELS[status] ?? status}
+    </span>
+  )
+}
+
+const LICENCE_STATUS_STYLES = {
+  DOCUMENTS_PENDING: 'bg-amber-50 text-amber-700 border-amber-200',
+  DOCUMENTS_VERIFIED: 'bg-sky-50 text-sky-700 border-sky-200',
+  LL_APPLICATION_SUBMITTED: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  LL_ISSUED: 'bg-blue-50 text-blue-700 border-blue-200',
+  TRAINING_IN_PROGRESS: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+  READY_FOR_TEST: 'bg-teal-50 text-teal-700 border-teal-200',
+  TEST_BOOKED: 'bg-violet-50 text-violet-700 border-violet-200',
+  TEST_FAILED: 'bg-red-50 text-red-700 border-red-200',
+  TEST_PASSED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  DL_APPLICATION_SUBMITTED: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  DL_ISSUED: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  CLOSED: 'bg-slate-100 text-slate-600 border-slate-200',
+}
+
+export function LicenceStatusBadge({ status }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${LICENCE_STATUS_STYLES[status] ?? 'bg-slate-100 text-slate-600 border-slate-200'}`}
+    >
+      {(status || '').replaceAll('_', ' ')}
+    </span>
+  )
+}
+
+const TEST_STATUS_STYLES = {
+  SCHEDULED: 'bg-blue-50 text-blue-700 border-blue-200',
+  PASSED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  FAILED: 'bg-red-50 text-red-700 border-red-200',
+  ABSENT: 'bg-amber-50 text-amber-700 border-amber-200',
+  CANCELLED: 'bg-slate-100 text-slate-600 border-slate-200',
+}
+
+export function DrivingTestStatusBadge({ status }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${TEST_STATUS_STYLES[status] ?? 'bg-slate-100 text-slate-600 border-slate-200'}`}
+    >
+      {(status || '').replaceAll('_', ' ')}
+    </span>
+  )
+}

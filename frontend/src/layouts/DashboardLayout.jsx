@@ -6,9 +6,11 @@ import {
   CalendarClock,
   Car,
   ChevronRight,
+  ClipboardCheck,
   ClipboardList,
   CreditCard,
   FileBadge2,
+  FileText,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -16,6 +18,7 @@ import {
   MessageSquarePlus,
   PanelLeftClose,
   PanelLeftOpen,
+  ShieldCheck,
   UserCheck,
   X,
 } from 'lucide-react'
@@ -31,11 +34,14 @@ const ACTIVE_NAV_ITEMS = [
   { label: 'Instructors', to: '/instructors', icon: UserCheck },
   { label: 'Vehicles', to: '/vehicles', icon: Car },
   { label: 'Scheduling', to: '/scheduling', icon: CalendarClock },
+  { label: 'Lesson Progress', to: '/progress', icon: ClipboardCheck },
+  { label: 'Documents', to: '/documents', icon: FileText },
+  { label: 'Theory & Mock Tests', to: '/theory', icon: ShieldCheck },
+  { label: 'Licence & RTO', to: '/licences', icon: FileBadge2 },
 ]
 
 // Future modules integrated in upcoming phases
 const FUTURE_NAV_ITEMS = [
-  { label: 'Licence Management', icon: FileBadge2, disabled: true },
   { label: 'Payments', icon: CreditCard, disabled: true },
   { label: 'Reports', icon: BarChart3, disabled: true },
 ]
@@ -102,6 +108,40 @@ function getRouteMeta(pathname) {
     return {
       title: 'Enrollment Management',
       breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Enrollments' }],
+    }
+  }
+  if (pathname.startsWith('/progress')) {
+    return {
+      title: 'Lesson Progress & Skills',
+      breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Lesson Progress' }],
+    }
+  }
+  if (pathname.startsWith('/documents')) {
+    return {
+      title: 'Documents & Signatures',
+      breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Documents' }],
+    }
+  }
+  if (pathname.startsWith('/theory')) {
+    return {
+      title: 'Theory & Mock Tests',
+      breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Theory & Mock Tests' }],
+    }
+  }
+  if (pathname.match(/^\/licences\/[^/]+$/)) {
+    return {
+      title: 'Licence Application',
+      breadcrumbs: [
+        { label: 'Dashboard', to: '/' },
+        { label: 'Licence & RTO', to: '/licences' },
+        { label: 'Application' },
+      ],
+    }
+  }
+  if (pathname.startsWith('/licences')) {
+    return {
+      title: 'Licence & RTO Management',
+      breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Licence & RTO' }],
     }
   }
   return {
