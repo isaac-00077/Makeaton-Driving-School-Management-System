@@ -12,6 +12,7 @@ from backend.app.core.constants import VehicleType
 from backend.app.core.dependencies import require_admin
 from backend.app.core.exceptions import register_exception_handlers
 from backend.app.database import get_db
+from backend.app.modules.analytics.router import router as analytics_router
 from backend.app.modules.auth.models import User
 from backend.app.modules.auth.router import router as auth_router
 from backend.app.modules.courses.models import Course
@@ -22,12 +23,17 @@ from backend.app.modules.enquiries.models import Enquiry, EnquiryStatus
 from backend.app.modules.enquiries.router import router as enquiries_router
 from backend.app.modules.enrollments.models import Enrollment, EnrollmentStatus
 from backend.app.modules.enrollments.router import router as enrollments_router
+from backend.app.modules.fleet.router import router as fleet_router
 from backend.app.modules.instructors.models import Instructor, InstructorStatus
 from backend.app.modules.instructors.router import router as instructors_router
 from backend.app.modules.learners.models import Learner, LearnerStatus
 from backend.app.modules.learners.router import router as learners_router
 from backend.app.modules.licences.models import DrivingTestAttempt, DrivingTestStatus, LearnerLicence
 from backend.app.modules.licences.router import router as licences_router
+from backend.app.modules.notifications.router import router as notifications_router
+from backend.app.modules.payments.router import router as payments_router
+from backend.app.modules.payroll.router import router as payroll_router
+from backend.app.modules.portals.router import router as portals_router
 from backend.app.modules.progress.models import LearnerReadiness, ReadinessStatus
 from backend.app.modules.progress.router import router as progress_router
 from backend.app.modules.scheduling.models import Lesson
@@ -142,6 +148,12 @@ def create_app() -> FastAPI:
     app.include_router(documents_router, prefix=settings.api_v1_prefix)
     app.include_router(theory_router, prefix=settings.api_v1_prefix)
     app.include_router(licences_router, prefix=settings.api_v1_prefix)
+    app.include_router(payments_router, prefix=settings.api_v1_prefix)
+    app.include_router(fleet_router, prefix=settings.api_v1_prefix)
+    app.include_router(payroll_router, prefix=settings.api_v1_prefix)
+    app.include_router(notifications_router, prefix=settings.api_v1_prefix)
+    app.include_router(portals_router, prefix=settings.api_v1_prefix)
+    app.include_router(analytics_router, prefix=settings.api_v1_prefix)
 
     @app.get(
         f"{settings.api_v1_prefix}/dashboard/summary",

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   BarChart3,
+  Bell,
   BookOpen,
   CalendarClock,
   Car,
@@ -20,8 +21,12 @@ import {
   PanelLeftOpen,
   ShieldCheck,
   UserCheck,
+  Users,
+  Wallet,
+  Wrench,
   X,
 } from 'lucide-react'
+import { NotificationBell } from '../components/NotificationBell'
 import { useAuth } from '../context/AuthContext'
 import { getInitials } from '../utils/format'
 
@@ -33,18 +38,21 @@ const ACTIVE_NAV_ITEMS = [
   { label: 'Enrollments', to: '/enrollments', icon: ClipboardList },
   { label: 'Instructors', to: '/instructors', icon: UserCheck },
   { label: 'Vehicles', to: '/vehicles', icon: Car },
+  { label: 'Fleet Maintenance', to: '/fleet', icon: Wrench },
   { label: 'Scheduling', to: '/scheduling', icon: CalendarClock },
   { label: 'Lesson Progress', to: '/progress', icon: ClipboardCheck },
   { label: 'Documents', to: '/documents', icon: FileText },
   { label: 'Theory & Mock Tests', to: '/theory', icon: ShieldCheck },
   { label: 'Licence & RTO', to: '/licences', icon: FileBadge2 },
+  { label: 'Payments & Billing', to: '/payments', icon: CreditCard },
+  { label: 'Instructor Payroll', to: '/payroll', icon: Wallet },
+  { label: 'User Accounts', to: '/users', icon: Users },
+  { label: 'Reports & Analytics', to: '/analytics', icon: BarChart3 },
+  { label: 'Notifications', to: '/notifications', icon: Bell },
 ]
 
-// Future modules integrated in upcoming phases
-const FUTURE_NAV_ITEMS = [
-  { label: 'Payments', icon: CreditCard, disabled: true },
-  { label: 'Reports', icon: BarChart3, disabled: true },
-]
+// All planned modules implemented — no dead placeholder links!
+const FUTURE_NAV_ITEMS = []
 
 function getRouteMeta(pathname) {
   if (pathname === '/scheduling') return { title: 'Scheduling', breadcrumbs: [{label:'Dashboard',to:'/'},{label:'Scheduling'}] }
@@ -144,6 +152,12 @@ function getRouteMeta(pathname) {
       breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Licence & RTO' }],
     }
   }
+  if (pathname.startsWith('/payments')) return { title: 'Payments & Billing', breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Payments' }] }
+  if (pathname.startsWith('/fleet')) return { title: 'Fleet Maintenance & Expenses', breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Fleet' }] }
+  if (pathname.startsWith('/payroll')) return { title: 'Instructor Payroll', breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Payroll' }] }
+  if (pathname.startsWith('/users')) return { title: 'User Accounts & Access', breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Users' }] }
+  if (pathname.startsWith('/analytics')) return { title: 'Reports & Analytics', breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Analytics' }] }
+  if (pathname.startsWith('/notifications')) return { title: 'Notifications & Reminders', breadcrumbs: [{ label: 'Dashboard', to: '/' }, { label: 'Notifications' }] }
   return {
     title: 'FirstGear',
     breadcrumbs: [{ label: 'Dashboard', to: '/' }],
@@ -365,6 +379,7 @@ export function DashboardLayout() {
           </div>
 
           <div className="flex items-center gap-3">
+            <NotificationBell />
             {user && (
               <div className="hidden items-center gap-2.5 sm:flex">
                 <div className="text-right">

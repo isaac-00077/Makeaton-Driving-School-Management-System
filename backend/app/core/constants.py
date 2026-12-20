@@ -25,6 +25,9 @@ class UserRole(StrEnum):
     """Supported application user roles."""
 
     ADMIN = "ADMIN"
+    LEARNER = "LEARNER"
+    INSTRUCTOR = "INSTRUCTOR"
+    PARENT = "PARENT"
 
 
 class PaginatedResponse(BaseModel, Generic[T]):

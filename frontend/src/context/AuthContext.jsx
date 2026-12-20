@@ -48,6 +48,7 @@ export function AuthProvider({ children }) {
     setAuthToken(response.access_token)
     setToken(response.access_token)
     setUser(response.user)
+    return response.user
   }, [])
 
   const value = useMemo(

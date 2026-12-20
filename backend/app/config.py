@@ -36,6 +36,14 @@ class Settings(BaseSettings):
     ll_validity_months: int = Field(default=6, ge=1)
     rto_retest_wait_days: int = Field(default=0, ge=0)
 
+    # Razorpay Test Mode payments
+    payment_gateway: str = "razorpay"
+    payment_mode: str = "test"
+    payment_currency: str = "INR"
+    razorpay_key_id: str = ""
+    razorpay_key_secret: str = ""
+    razorpay_webhook_secret: Optional[str] = None
+
     # PostgreSQL
     db_host: str = "localhost"
     db_port: int = 5432

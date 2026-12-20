@@ -13,8 +13,15 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 })
 
+function roleHome(role) {
+  if (role === 'LEARNER') return '/portal/learner'
+  if (role === 'INSTRUCTOR') return '/portal/instructor'
+  if (role === 'PARENT') return '/portal/parent'
+  return '/'
+}
+
 export function LoginPage() {
-  const { isAuthenticated, login } = useAuth()
+  const { isAuthenticated, user, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [showPassword, setShowPassword] = useState(false)
@@ -31,16 +38,17 @@ export function LoginPage() {
     defaultValues: { email: '', password: '' },
   })
 
-  if (isAuthenticated) {
-    return <Navigate to={fromPath} replace />
+  if (isAuthenticated && user) {
+    return <Navigate to={roleHome(user.role)} replace />
   }
 
   const onSubmit = async (values) => {
     setServerError(null)
     try {
-      await login(values.email, values.password)
+      const signedInUser = await login(values.email, values.password)
       toast.success('Signed in to FirstGear.')
-      navigate(fromPath, { replace: true })
+      const target = signedInUser?.role === 'ADMIN' ? fromPath : roleHome(signedInUser?.role)
+      navigate(target, { replace: true })
     } catch (error) {
       const message = extractApiError(error, 'Invalid email or password.')
       setServerError(message)
