@@ -9,7 +9,7 @@ export function RoleRoute({ allowedRoles }) {
     if (user.role === 'LEARNER') return <Navigate to="/portal/learner" replace />
     if (user.role === 'INSTRUCTOR') return <Navigate to="/portal/instructor" replace />
     if (user.role === 'PARENT') return <Navigate to="/portal/parent" replace />
-    return <Navigate to="/" replace />
+    return <Navigate to="/admin" replace />
   }
   return <Outlet />
 }

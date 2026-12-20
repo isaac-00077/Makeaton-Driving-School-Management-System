@@ -42,6 +42,8 @@ export const markAllNotificationsRead = async () => (await api.post('/notificati
 export const generateDueReminders = async () => (await api.post('/notifications/generate-reminders')).data
 
 // --- User Accounts & Parent Links ---
+export const getPublicCourses = async () => (await api.get('/public/courses')).data
+export const getUnlinkedProfiles = async () => (await api.get('/auth/unlinked-profiles')).data
 export const listUsers = async (role) => (await api.get('/auth/users', { params: role ? { role } : {} })).data
 export const createUserAccount = async (payload) => (await api.post('/auth/users', payload)).data
 export const toggleUserStatus = async (id, is_active) => (await api.patch(`/auth/users/${id}/status`, { is_active })).data
@@ -61,10 +63,14 @@ export const learnerCancelLesson = async (id, reason) =>
   (await api.post(`/portal/learner/lessons/${id}/cancel`, { origin: 'LEARNER', reason })).data
 export const getLearnerTheoryTests = async () => (await api.get('/portal/learner/theory/tests')).data
 export const learnerStartTheory = async (payload) => (await api.post('/portal/learner/theory/attempts/start', payload)).data
+export const learnerGetTheoryAttempt = async (attemptId) =>
+  (await api.get(`/portal/learner/theory/attempts/${attemptId}`)).data
 export const learnerSaveTheory = async (attemptId, answers) =>
   (await api.put(`/portal/learner/theory/attempts/${attemptId}/answers`, { answers })).data
 export const learnerSubmitTheory = async (attemptId) =>
   (await api.post(`/portal/learner/theory/attempts/${attemptId}/submit`)).data
+export const learnerGetTheoryResults = async (attemptId) =>
+  (await api.get(`/portal/learner/theory/attempts/${attemptId}/results`)).data
 
 export const getInstructorDashboard = async () => (await api.get('/portal/instructor/dashboard')).data
 export const instructorStartLesson = async (id, notes = '') =>

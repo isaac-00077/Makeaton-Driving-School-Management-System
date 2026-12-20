@@ -135,6 +135,32 @@ def create_app() -> FastAPI:
             ) from exc
         return {"status": "ok", "database": "connected"}
 
+    @app.get(f"{settings.api_v1_prefix}/public/courses", tags=["Public"])
+    def public_courses(db: Annotated[Session, Depends(get_db)]) -> list[dict]:
+        """Return active public course catalog details (no private records exposed)."""
+        rows = db.scalars(
+            select(Course).where(Course.is_active == True).order_by(Course.vehicle_type, Course.price)
+        ).all()
+        return [
+            {
+                "code": c.code,
+                "name": c.name,
+                "description": c.description,
+                "vehicle_type": c.vehicle_type,
+                "pricing_type": c.pricing_type,
+                "price": float(c.price),
+                "total_lessons": c.total_lessons,
+                "duration_minutes": c.duration_minutes,
+                "includes_pickup": c.includes_pickup,
+                "includes_theory": c.includes_theory,
+                "simulator_sessions": c.simulator_sessions,
+                "includes_licence_service": c.includes_licence_service,
+                "includes_rto_booking": c.includes_rto_booking,
+                "includes_test_vehicle": c.includes_test_vehicle,
+            }
+            for c in rows
+        ]
+
     # Module routers under /api/v1
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(enquiries_router, prefix=settings.api_v1_prefix)

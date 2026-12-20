@@ -16,6 +16,7 @@ import { FleetPage } from './pages/fleet/FleetPage'
 import { InstructorsPage } from './pages/instructors/InstructorsPage'
 import { LearnerProfilePage } from './pages/learners/LearnerProfilePage'
 import { LearnersPage } from './pages/learners/LearnersPage'
+import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/Login'
 import { DocumentsPage } from './pages/documents/DocumentsPage'
 import { LicenceDetailPage } from './pages/licences/LicenceDetailPage'
@@ -47,6 +48,8 @@ export function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            {/* Public 3D FirstGear City landing page & unified login */}
+            <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
 
             <Route element={<ProtectedRoute />}>
@@ -61,10 +64,10 @@ export function App() {
                 <Route path="/portal/parent" element={<ParentPortal />} />
               </Route>
 
-              {/* Admin dashboard & operations */}
+              {/* Admin Command Centre & operations */}
               <Route element={<RoleRoute allowedRoles={['ADMIN']} />}>
                 <Route element={<DashboardLayout />}>
-                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/admin" element={<DashboardPage />} />
                   <Route path="/enquiries" element={<EnquiriesPage />} />
                   <Route path="/learners" element={<LearnersPage />} />
                   <Route path="/learners/:learnerId" element={<LearnerProfilePage />} />

@@ -154,9 +154,21 @@ def create_mock_test(db: Session, payload: MockTestCreate) -> MockTest:
     return test
 
 
+def _normalize_options(raw_options: list[dict] | None) -> list[dict]:
+    """Ensure every option exposes both `option_text` and `text` for legacy & current clients."""
+    normalized: list[dict] = []
+    for opt in raw_options or []:
+        label = opt.get("option_text") or opt.get("text") or ""
+        normalized.append({"id": str(opt.get("id", "")), "option_text": label, "text": label})
+    return normalized
+
+
 def start_attempt(
     db: Session, payload: AttemptStartRequest, started_by_user_id: UUID
 ) -> AttemptActiveResponse:
+    if payload.learner_id is None:
+        raise ConflictError("A learner profile is required to start a mock test.")
+
     mock_test = db.get(MockTest, payload.mock_test_id)
     if mock_test is None:
         raise NotFoundError("Mock test not found.")
@@ -222,7 +234,10 @@ def start_attempt(
                 category_snapshot=q.category,
                 explanation_snapshot=q.explanation,
                 sign_svg_key_snapshot=q.sign_svg_key,
-                options_snapshot=[{"id": str(o.id), "text": o.option_text} for o in opts],
+                options_snapshot=[
+                    {"id": str(o.id), "option_text": o.option_text, "text": o.option_text}
+                    for o in opts
+                ],
                 correct_option_id_snapshot=str(correct_opt.id),
             )
         )
@@ -261,7 +276,7 @@ def get_attempt_active(db: Session, attempt_id: UUID) -> AttemptActiveResponse:
             question_text=aq.question_text_snapshot,
             category=aq.category_snapshot,
             sign_svg_key=aq.sign_svg_key_snapshot,
-            options=aq.options_snapshot,
+            options=_normalize_options(aq.options_snapshot),
             selected_option_id=answer_map.get(aq.id),
         )
         for aq in sorted(attempt.attempt_questions, key=lambda r: r.question_order)
@@ -371,7 +386,7 @@ def get_attempt_results(db: Session, attempt_id: UUID) -> AttemptResultResponse:
                 question_text=aq.question_text_snapshot,
                 category=aq.category_snapshot,
                 sign_svg_key=aq.sign_svg_key_snapshot,
-                options=aq.options_snapshot,
+                options=_normalize_options(aq.options_snapshot),
                 selected_option_id=sel,
                 correct_option_id=aq.correct_option_id_snapshot,
                 is_correct=bool(sel == aq.correct_option_id_snapshot),
@@ -401,21 +416,26 @@ def get_attempt_results(db: Session, attempt_id: UUID) -> AttemptResultResponse:
     )
 
 
-def list_learner_attempts(db: Session, learner_id: UUID) -> list[AttemptSummaryResponse]:
-    if db.get(Learner, learner_id) is None:
-        raise NotFoundError("Learner not found.")
-    attempts = db.scalars(
-        select(MockTestAttempt)
-        .where(MockTestAttempt.learner_id == learner_id)
-        .order_by(MockTestAttempt.started_at.desc())
-    ).all()
+def _serialize_attempt_summaries(db: Session, attempts: list[MockTestAttempt]) -> list[AttemptSummaryResponse]:
     test_names = {t.id: t.name for t in db.scalars(select(MockTest)).all()}
+    learner_ids = {a.learner_id for a in attempts}
+    learner_names = (
+        {
+            lid: name
+            for lid, name in db.execute(
+                select(Learner.id, Learner.full_name).where(Learner.id.in_(learner_ids))
+            ).all()
+        }
+        if learner_ids
+        else {}
+    )
     return [
         AttemptSummaryResponse(
             id=a.id,
             mock_test_id=a.mock_test_id,
             test_name=test_names.get(a.mock_test_id, "Practice Test"),
             learner_id=a.learner_id,
+            learner_name=learner_names.get(a.learner_id),
             enrollment_id=a.enrollment_id,
             status=AttemptStatus(a.status),
             total_questions=a.total_questions,
@@ -429,3 +449,39 @@ def list_learner_attempts(db: Session, learner_id: UUID) -> list[AttemptSummaryR
         )
         for a in attempts
     ]
+
+
+def list_learner_attempts(db: Session, learner_id: UUID) -> list[AttemptSummaryResponse]:
+    if db.get(Learner, learner_id) is None:
+        raise NotFoundError("Learner not found.")
+    attempts = list(
+        db.scalars(
+            select(MockTestAttempt)
+            .where(MockTestAttempt.learner_id == learner_id)
+            .order_by(MockTestAttempt.started_at.desc())
+        ).all()
+    )
+    return _serialize_attempt_summaries(db, attempts)
+
+
+def list_all_attempts(
+    db: Session,
+    *,
+    learner_id: UUID | None = None,
+    status: AttemptStatus | None = None,
+    limit: int = 100,
+) -> list[AttemptSummaryResponse]:
+    stmt = select(MockTestAttempt).order_by(MockTestAttempt.started_at.desc()).limit(limit)
+    if learner_id is not None:
+        stmt = stmt.where(MockTestAttempt.learner_id == learner_id)
+    if status is not None:
+        stmt = stmt.where(MockTestAttempt.status == status.value)
+    attempts = list(db.scalars(stmt).all())
+    return _serialize_attempt_summaries(db, attempts)
+
+
+def get_attempt_learner_id(db: Session, attempt_id: UUID) -> UUID:
+    attempt = db.get(MockTestAttempt, attempt_id)
+    if attempt is None:
+        raise NotFoundError("Mock test attempt not found.")
+    return attempt.learner_id

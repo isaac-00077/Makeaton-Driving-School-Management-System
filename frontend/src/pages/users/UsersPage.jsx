@@ -7,6 +7,7 @@ import { extractApiError } from '../../services/api'
 import {
   createParentLink,
   createUserAccount,
+  getUnlinkedProfiles,
   listParentLinks,
   listUsers,
   resetUserPassword,
@@ -27,11 +28,29 @@ export function UsersPage() {
   const [form, setForm] = useState({ full_name: '', email: '', password: '', role: 'LEARNER', learner_id: '', instructor_id: '' })
 
   const usersQuery = useQuery({ queryKey: ['users'], queryFn: () => listUsers() })
+  const unlinkedQuery = useQuery({ queryKey: ['unlinked-profiles'], queryFn: getUnlinkedProfiles })
   const linksQuery = useQuery({ queryKey: ['parent-links'], queryFn: listParentLinks })
   const learnersQuery = useQuery({ queryKey: ['learners', { page_size: 100 }], queryFn: () => fetchLearners({ page_size: 100 }) })
   const instructorsQuery = useQuery({ queryKey: ['instructors', { page_size: 100 }], queryFn: () => fetchInstructors({ page_size: 100 }) })
 
-  const inv = () => { qc.invalidateQueries({ queryKey: ['users'] }); qc.invalidateQueries({ queryKey: ['parent-links'] }) }
+  const inv = () => {
+    qc.invalidateQueries({ queryKey: ['users'] })
+    qc.invalidateQueries({ queryKey: ['unlinked-profiles'] })
+    qc.invalidateQueries({ queryKey: ['parent-links'] })
+  }
+
+  const openQuickLink = (role, profile) => {
+    const slug = profile.full_name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '')
+    setForm({
+      full_name: profile.full_name,
+      email: profile.email || `${slug}@firstgear.in`,
+      password: '',
+      role,
+      learner_id: role === 'LEARNER' ? profile.id : '',
+      instructor_id: role === 'INSTRUCTOR' ? profile.id : '',
+    })
+    setCreateOpen(true)
+  }
 
   const createMut = useMutation({
     mutationFn: () =>
@@ -122,6 +141,57 @@ export function UsersPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="border-b border-slate-200 px-5 py-3.5">
+          <h3 className="text-sm font-semibold text-slate-900">
+            Unlinked Existing Profiles ({(unlinkedQuery.data?.learners?.length || 0) + (unlinkedQuery.data?.instructors?.length || 0)})
+          </h3>
+          <p className="text-xs text-slate-500">Create logins linked directly to existing PostgreSQL records — zero duplicate profiles.</p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-2">
+          <div>
+            <p className="mb-2 text-xs font-semibold text-slate-600 uppercase">Learners without Login ({unlinkedQuery.data?.learners?.length || 0})</p>
+            <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+              {(unlinkedQuery.data?.learners || []).length === 0 ? (
+                <p className="p-3 text-xs text-slate-400">All learners have linked logins.</p>
+              ) : (
+                unlinkedQuery.data.learners.map((l) => (
+                  <div key={l.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-slate-900">{l.full_name}</p>
+                      <p className="truncate text-slate-500">{l.email || l.phone} · {l.preferred_vehicle}</p>
+                    </div>
+                    <button type="button" onClick={() => openQuickLink('LEARNER', l)} className="shrink-0 rounded-md bg-blue-50 px-2.5 py-1 font-medium text-blue-700 hover:bg-blue-100">
+                      Create Login
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-semibold text-slate-600 uppercase">Instructors without Login ({unlinkedQuery.data?.instructors?.length || 0})</p>
+            <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+              {(unlinkedQuery.data?.instructors || []).length === 0 ? (
+                <p className="p-3 text-xs text-slate-400">All instructors have linked logins.</p>
+              ) : (
+                unlinkedQuery.data.instructors.map((i) => (
+                  <div key={i.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-slate-900">{i.full_name}</p>
+                      <p className="truncate text-slate-500">{i.vehicle_qualification} · {i.status}</p>
+                    </div>
+                    <button type="button" onClick={() => openQuickLink('INSTRUCTOR', i)} className="shrink-0 rounded-md bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700 hover:bg-indigo-100">
+                      Create Login
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
