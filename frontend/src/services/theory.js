@@ -55,6 +55,14 @@ export async function getTheoryAttemptResults(attemptId) {
   return data
 }
 
+export async function listAllTheoryAttempts(params = {}) {
+  const clean = Object.fromEntries(
+    Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined)
+  )
+  const { data } = await api.get('/theory/attempts', { params: clean })
+  return data
+}
+
 export async function listLearnerTheoryAttempts(learnerId) {
   const { data } = await api.get(`/learners/${learnerId}/theory-attempts`)
   return data

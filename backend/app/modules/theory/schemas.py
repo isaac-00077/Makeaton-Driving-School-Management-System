@@ -119,7 +119,7 @@ class AttemptStartRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     mock_test_id: UUID
-    learner_id: UUID
+    learner_id: UUID | None = None
     enrollment_id: UUID | None = None
 
 
@@ -204,6 +204,7 @@ class AttemptSummaryResponse(BaseModel):
     mock_test_id: UUID
     test_name: str
     learner_id: UUID
+    learner_name: str | None = None
     enrollment_id: UUID | None = None
     status: AttemptStatus
     total_questions: int

@@ -55,11 +55,42 @@ def _learner_snapshot(db: Session, learner_id: UUID, actor: User, *, include_doc
             db.scalars(select(Lesson.id).where(Lesson.enrollment_id == e.id, Lesson.status == "COMPLETED")).all()
         )
         progress = prog_service.get_enrollment_progress(db, e.id)
+        lic_app = db.scalar(
+            select(LicenceApplication).where(LicenceApplication.enrollment_id == e.id).limit(1)
+        )
+        theory_done = len(theory_service.list_learner_attempts(db, learner_id))
+        paid_any = float(billing.net_paid) > 0
+        readiness_val = progress.latest_readiness.readiness_status.value if progress.latest_readiness else "NOT_ASSESSED"
+        lic_status = lic_app.status if lic_app else None
+        is_refresher = course is not None and course.pricing_type == "PER_LESSON"
+
+        if is_refresher:
+            milestones = [
+                {"key": "ENROLLED", "label": "Enrollment", "done": True},
+                {"key": "PAID", "label": "Payment", "done": paid_any},
+                {"key": "PRACTICE", "label": "Refresher Sessions", "done": completed_count >= 1},
+                {"key": "READINESS", "label": "Confidence Review", "done": readiness_val in ("ALMOST_READY", "READY")},
+            ]
+        else:
+            milestones = [
+                {"key": "ENROLLED", "label": "Enrollment", "done": True},
+                {"key": "INITIAL_PAYMENT", "label": "Initial Payment", "done": paid_any},
+                {"key": "THEORY", "label": "Theory Prep", "done": theory_done > 0 or progress.theory_sessions_completed > 0},
+                {"key": "FIRST_LESSON", "label": "First Lesson", "done": completed_count >= 1},
+                {"key": "BASIC_CONTROL", "label": "Basic Control", "done": completed_count >= 3},
+                {"key": "ROAD_PRACTICE", "label": "Road Practice", "done": completed_count >= 8},
+                {"key": "ADVANCED", "label": "Advanced Skills", "done": completed_count >= 14 or (e.total_lessons <= 10 and completed_count >= 7)},
+                {"key": "READINESS", "label": "Driving Readiness", "done": readiness_val == "READY"},
+                {"key": "RTO_TEST", "label": "RTO Test", "done": lic_status in ("TEST_PASSED", "DL_APPLICATION_SUBMITTED", "DL_ISSUED", "CLOSED")},
+                {"key": "LICENCE", "label": "Licence Complete", "done": lic_status in ("DL_ISSUED", "CLOSED")},
+            ]
+
         enr_data.append(
             {
                 "id": str(e.id),
                 "course_id": str(e.course_id),
                 "course_name": course.name if course else e.vehicle_type,
+                "pricing_type": course.pricing_type if course else "PACKAGE",
                 "vehicle_type": e.vehicle_type,
                 "duration_minutes": e.duration_minutes,
                 "status": e.status,
@@ -68,7 +99,8 @@ def _learner_snapshot(db: Session, learner_id: UUID, actor: User, *, include_doc
                 "reserved_lessons": e.reserved_lessons,
                 "available_lessons": e.remaining_lessons - e.reserved_lessons,
                 "completed_practical_lessons": completed_count,
-                "latest_readiness": progress.latest_readiness.readiness_status.value if progress.latest_readiness else "NOT_ASSESSED",
+                "latest_readiness": readiness_val,
+                "milestones": milestones,
                 "billing": billing.model_dump(mode="json"),
             }
         )
@@ -164,6 +196,8 @@ def learner_theory_tests(db: DB, _: LearnerUser):
 
 @router.post("/learner/theory/attempts/start", status_code=status.HTTP_201_CREATED)
 def learner_start_theory(payload: AttemptStartRequest, db: DB, user: LearnerUser):
+    if payload.learner_id is not None and payload.learner_id != user.learner_id:
+        raise ForbiddenError("You can only start a mock test for your own learner account.")
     payload.learner_id = user.learner_id
     return theory_service.start_attempt(db, payload, user.id)
 
@@ -175,6 +209,24 @@ def learner_save_theory(attempt_id: UUID, payload: AttemptAnswersUpdate, db: DB,
     if att is None or att.learner_id != user.learner_id:
         raise ForbiddenError("Not authorized for this attempt.")
     return theory_service.save_answers(db, attempt_id, payload)
+
+
+@router.get("/learner/theory/attempts/{attempt_id}")
+def learner_get_theory_attempt(attempt_id: UUID, db: DB, user: LearnerUser):
+    from backend.app.modules.theory.models import MockTestAttempt
+    att = db.get(MockTestAttempt, attempt_id)
+    if att is None or att.learner_id != user.learner_id:
+        raise ForbiddenError("Not authorized for this attempt.")
+    return theory_service.get_attempt_active(db, attempt_id)
+
+
+@router.get("/learner/theory/attempts/{attempt_id}/results")
+def learner_get_theory_results(attempt_id: UUID, db: DB, user: LearnerUser):
+    from backend.app.modules.theory.models import MockTestAttempt
+    att = db.get(MockTestAttempt, attempt_id)
+    if att is None or att.learner_id != user.learner_id:
+        raise ForbiddenError("Not authorized for this attempt.")
+    return theory_service.get_attempt_results(db, attempt_id)
 
 
 @router.post("/learner/theory/attempts/{attempt_id}/submit")

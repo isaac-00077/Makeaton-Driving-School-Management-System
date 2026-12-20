@@ -1,17 +1,37 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --color-navy-900: #0b1628;
-  --color-navy-800: #11223d;
-  --color-navy-700: #193154;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-midnight: #0a0e17;
+  --color-navy-900: #0a0e17;
+  --color-navy-800: #141a27;
+  --color-navy-700: #1f293d;
+  --color-electric: #f59e0b;
+  --color-amber-warm: #f59e0b;
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #f4f3ef;
+    color: #14171f;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .font-mono, table td {
+    font-variant-numeric: tabular-nums;
   }
 
   button,
@@ -22,4 +42,119 @@
   button:disabled {
     cursor: not-allowed;
   }
+
+  :focus-visible {
+    outline: 2px solid #f59e0b;
+    outline-offset: 2px;
+  }
+}
+
+/* ============================================================
+   BESPOKE AUTOMOTIVE TELEMETRY SHELL (upgrades ALL 15 inner pages
+   away from generic default AI blue-white Tailwind SaaS look!)
+   ============================================================ */
+main.fg-workspace {
+  /* Warm paper-stone architectural cards with sharp hairline borders */
+}
+
+main.fg-workspace section,
+main.fg-workspace > div > .bg-white.rounded-xl,
+main.fg-workspace > div > .rounded-xl.border {
+  border-color: #e2e0d8;
+  box-shadow: 0 1px 2px rgba(20, 23, 31, 0.03), 0 4px 16px -8px rgba(20, 23, 31, 0.06);
+}
+
+/* Distinctive Carbon-Obsidian primary action buttons inside workspace (no generic Tailwind blue!) */
+main.fg-workspace button.bg-blue-600,
+main.fg-workspace a.bg-blue-600 {
+  background-color: #14171f !important;
+  color: #ffffff !important;
+  border: 1px solid #14171f;
+  border-radius: 0.65rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 2px 6px rgba(20, 23, 31, 0.14);
+  transition: transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+main.fg-workspace button.bg-blue-600:hover:not(:disabled),
+main.fg-workspace a.bg-blue-600:hover {
+  background-color: #f59e0b !important;
+  border-color: #f59e0b !important;
+  color: #0a0e17 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.25);
+}
+
+/* Refined automotive tables across ALL inner service pages */
+main.fg-workspace table thead {
+  background-color: #f9f8f4 !important;
+  border-bottom: 1.5px solid #e2e0d8 !important;
+}
+
+main.fg-workspace table thead th {
+  font-family: var(--font-mono);
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase;
+  color: #5b606b !important;
+  padding-top: 0.85rem !important;
+  padding-bottom: 0.85rem !important;
+}
+
+main.fg-workspace table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+main.fg-workspace table tbody tr:hover {
+  background-color: #faf7ef !important;
+}
+
+main.fg-workspace table tbody td {
+  border-color: #eceae2 !important;
+}
+
+/* Tactile inputs & custom-chevron selects inside workspace */
+main.fg-workspace input:not([type="checkbox"]):not([type="radio"]),
+main.fg-workspace select,
+main.fg-workspace textarea {
+  border-color: #d6d3c9;
+  border-radius: 0.65rem;
+  background-color: #ffffff;
+  color: #14171f;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+main.fg-workspace input:not([type="checkbox"]):not([type="radio"]):focus,
+main.fg-workspace select:focus,
+main.fg-workspace textarea:focus {
+  border-color: #14171f !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22) !important;
+  outline: none !important;
+}
+
+/* Accent text refinement */
+main.fg-workspace .text-blue-600 {
+  color: #b45309;
+}
+
+main.fg-workspace .bg-blue-50 {
+  background-color: #fef3c7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.fg-road-fallback {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.16), transparent 45%),
+    radial-gradient(circle at 80% 70%, rgba(56, 189, 248, 0.16), transparent 50%),
+    linear-gradient(145deg, #0a0e17 0%, #141a27 55%, #0a0e17 100%);
 }

@@ -63,6 +63,45 @@ def list_users(
     return service.list_users(db, role=role.value if role else None)
 
 
+@router.get("/unlinked-profiles")
+def get_unlinked_profiles(db: DB, _: Admin) -> dict:
+    """List existing learner and instructor profiles that do not yet have login accounts."""
+    from sqlalchemy import select
+    from backend.app.modules.instructors.models import Instructor
+    from backend.app.modules.learners.models import Learner
+
+    linked_learner_ids = {
+        uid for uid in db.scalars(select(User.learner_id).where(User.learner_id.is_not(None))).all()
+    }
+    linked_instructor_ids = {
+        uid for uid in db.scalars(select(User.instructor_id).where(User.instructor_id.is_not(None))).all()
+    }
+    unlinked_learners = [
+        {
+            "id": str(l.id),
+            "full_name": l.full_name,
+            "email": l.email,
+            "phone": l.phone,
+            "preferred_vehicle": l.preferred_vehicle,
+            "status": l.status,
+        }
+        for l in db.scalars(select(Learner).order_by(Learner.full_name)).all()
+        if l.id not in linked_learner_ids
+    ]
+    unlinked_instructors = [
+        {
+            "id": str(i.id),
+            "full_name": i.full_name,
+            "phone": i.phone,
+            "vehicle_qualification": i.vehicle_qualification,
+            "status": i.status,
+        }
+        for i in db.scalars(select(Instructor).order_by(Instructor.full_name)).all()
+        if i.id not in linked_instructor_ids
+    ]
+    return {"learners": unlinked_learners, "instructors": unlinked_instructors}
+
+
 @router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def create_user(payload: AdminCreateUserRequest, db: DB, _: Admin) -> UserResponse:
     return service.create_user_account(db, payload)
