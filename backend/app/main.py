@@ -26,6 +26,7 @@ from backend.app.modules.learners.models import Learner, LearnerStatus
 from backend.app.modules.learners.router import router as learners_router
 from backend.app.modules.vehicles.models import Vehicle, VehicleStatus
 from backend.app.modules.vehicles.router import router as vehicles_router
+from backend.app.modules.scheduling.router import router as scheduling_router
 
 
 class DashboardSummaryResponse(BaseModel):
@@ -65,7 +66,8 @@ def create_app() -> FastAPI:
         description=(
             "Modular backend API for FirstGear Driving School Management System (Pune). "
             "Includes Administrator Authentication, Enquiry Management, Learner Management, "
-            "Instructor Management, and Vehicle Management."
+            "Instructor Management, Vehicle Management, Course Management, Enrollment Management, "
+            "and Lesson Scheduling."
         ),
         docs_url="/docs",
         redoc_url="/redoc",
@@ -116,6 +118,7 @@ def create_app() -> FastAPI:
     app.include_router(vehicles_router, prefix=settings.api_v1_prefix)
     app.include_router(courses_router, prefix=settings.api_v1_prefix)
     app.include_router(enrollments_router, prefix=settings.api_v1_prefix)
+    app.include_router(scheduling_router, prefix=settings.api_v1_prefix)
 
     @app.get(
         f"{settings.api_v1_prefix}/dashboard/summary",

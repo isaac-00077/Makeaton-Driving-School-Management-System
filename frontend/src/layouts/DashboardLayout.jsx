@@ -30,17 +30,18 @@ const ACTIVE_NAV_ITEMS = [
   { label: 'Enrollments', to: '/enrollments', icon: ClipboardList },
   { label: 'Instructors', to: '/instructors', icon: UserCheck },
   { label: 'Vehicles', to: '/vehicles', icon: Car },
+  { label: 'Scheduling', to: '/scheduling', icon: CalendarClock },
 ]
 
 // Future modules integrated in upcoming phases
 const FUTURE_NAV_ITEMS = [
-  { label: 'Scheduling', icon: CalendarClock, disabled: true },
   { label: 'Licence Management', icon: FileBadge2, disabled: true },
   { label: 'Payments', icon: CreditCard, disabled: true },
   { label: 'Reports', icon: BarChart3, disabled: true },
 ]
 
 function getRouteMeta(pathname) {
+  if (pathname === '/scheduling') return { title: 'Scheduling', breadcrumbs: [{label:'Dashboard',to:'/'},{label:'Scheduling'}] }
   if (pathname === '/') {
     return {
       title: 'Dashboard',
