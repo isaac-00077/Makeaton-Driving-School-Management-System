@@ -6,14 +6,19 @@ import {
   AlertCircle,
   ArrowRight,
   BookOpen,
+  CalendarClock,
   Car,
   CheckCircle2,
+  ClipboardCheck,
   ClipboardList,
+  FileBadge2,
+  FileText,
   GraduationCap,
   Inbox,
   Loader2,
   MessageSquarePlus,
   Plus,
+  ShieldCheck,
   TrendingUp,
   UserCheck,
   UserPlus,
@@ -217,6 +222,59 @@ export function DashboardPage() {
       </div>
 
       <LessonStats />
+
+      {/* Training & Licence live metrics (Round 3) */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">Training, Compliance &amp; RTO</h3>
+            <p className="text-xs text-slate-500">Live progress, document, theory, and licence status from PostgreSQL.</p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs font-medium">
+            <Link to="/progress" className="text-blue-600 hover:text-blue-700">Progress</Link>
+            <span className="text-slate-300">·</span>
+            <Link to="/documents" className="text-blue-600 hover:text-blue-700">Documents</Link>
+            <span className="text-slate-300">·</span>
+            <Link to="/theory" className="text-blue-600 hover:text-blue-700">Theory</Link>
+            <span className="text-slate-300">·</span>
+            <Link to="/licences" className="text-blue-600 hover:text-blue-700">Licence &amp; RTO</Link>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+          {[
+            { label: 'Completed Lessons', value: summary?.completed_practical_lessons ?? 0, icon: ClipboardCheck, to: '/progress', tone: 'text-emerald-700 bg-emerald-50' },
+            { label: 'Assessed Ready', value: summary?.learners_assessed_ready ?? 0, icon: CheckCircle2, to: '/progress', tone: 'text-teal-700 bg-teal-50' },
+            { label: 'Needs Practice', value: summary?.learners_needing_practice ?? 0, icon: AlertCircle, to: '/progress', tone: 'text-amber-700 bg-amber-50' },
+            { label: 'Pending Docs', value: summary?.pending_document_verifications ?? 0, icon: FileText, to: '/documents', tone: 'text-orange-700 bg-orange-50' },
+            { label: 'Theory Attempts', value: summary?.theory_test_attempts ?? 0, icon: ShieldCheck, to: '/theory', tone: 'text-indigo-700 bg-indigo-50' },
+            { label: 'LL Expiring (30d)', value: summary?.upcoming_ll_expirations ?? 0, icon: FileBadge2, to: '/licences', tone: 'text-rose-700 bg-rose-50' },
+            { label: 'Upcoming RTO Tests', value: summary?.upcoming_rto_tests ?? 0, icon: CalendarClock, to: '/licences', tone: 'text-sky-700 bg-sky-50' },
+          ].map((item) => {
+            const Icon = item.icon
+            return (
+              <Link
+                key={item.label}
+                to={item.to}
+                className="rounded-lg border border-slate-100 bg-slate-50/70 p-3 transition hover:border-blue-200 hover:bg-blue-50/40"
+              >
+                <div className={`mb-2 inline-flex h-7 w-7 items-center justify-center rounded-md ${item.tone}`}>
+                  <Icon className="h-4 w-4" />
+                </div>
+                <p className="text-xl font-semibold text-slate-900">
+                  {summaryQuery.isLoading ? '—' : item.value}
+                </p>
+                <p className="text-[11px] font-medium text-slate-500">{item.label}</p>
+              </Link>
+            )
+          })}
+        </div>
+        {(summary?.driving_tests_passed > 0 || summary?.driving_tests_failed > 0) && (
+          <p className="mt-3 text-xs text-slate-500">
+            RTO test outcomes: <span className="font-semibold text-emerald-700">{summary.driving_tests_passed} passed</span> ·{' '}
+            <span className="font-semibold text-red-700">{summary.driving_tests_failed} failed</span>
+          </p>
+        )}
+      </section>
       {/* Recent lists */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Recent Enquiries */}

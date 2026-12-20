@@ -7,6 +7,9 @@ import {
   Calendar,
   Car,
   CheckCircle2,
+  ClipboardCheck,
+  FileBadge2,
+  FileText,
   Loader2,
   Mail,
   MapPin,
@@ -23,16 +26,19 @@ import {
 import { toast } from 'sonner'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import {
+  DocumentStatusBadge,
   EnquiryStatusBadge,
   EnrollmentStatusBadge,
   InstructorStatusBadge,
   LearnerStatusBadge,
+  LicenceStatusBadge,
   QualificationBadge,
   SourceBadge,
   VehicleBadge,
   VehicleStatusBadge,
 } from '../../components/StatusBadge'
 import { extractApiError } from '../../services/api'
+import { listLearnerDocuments, listLearnerSignatures } from '../../services/documents'
 import { createEnrollment, fetchLearnerEnrollments } from '../../services/enrollments'
 import {
   deactivateLearner,
@@ -41,6 +47,8 @@ import {
   reactivateLearner,
   updateLearner,
 } from '../../services/learners'
+import { listLicenceApplications } from '../../services/licences'
+import { listLearnerTheoryAttempts } from '../../services/theory'
 import {
   formatDateIST,
   formatDateTimeIST,
@@ -77,6 +85,30 @@ export function LearnerProfilePage() {
     queryKey: ['learner-recommendations', learnerId],
     queryFn: () => fetchLearnerRecommendations(learnerId),
     enabled: Boolean(learnerId) && assignOpen,
+  })
+
+  const docsQuery = useQuery({
+    queryKey: ['learner-documents', learnerId],
+    queryFn: () => listLearnerDocuments(learnerId, false),
+    enabled: Boolean(learnerId),
+  })
+
+  const sigsQuery = useQuery({
+    queryKey: ['learner-signatures', learnerId],
+    queryFn: () => listLearnerSignatures(learnerId),
+    enabled: Boolean(learnerId),
+  })
+
+  const theoryQuery = useQuery({
+    queryKey: ['learner-theory-attempts', learnerId],
+    queryFn: () => listLearnerTheoryAttempts(learnerId),
+    enabled: Boolean(learnerId),
+  })
+
+  const licenceAppsQuery = useQuery({
+    queryKey: ['licence-applications', { learner_id: learnerId }],
+    queryFn: () => listLicenceApplications({ learner_id: learnerId }),
+    enabled: Boolean(learnerId),
   })
 
   useEffect(() => {
@@ -488,6 +520,98 @@ export function LearnerProfilePage() {
                 ))}
               </div>
             )}
+          </section>
+
+          {/* Training, Documents, Theory & Licence (Round 3) */}
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h3 className="text-base font-semibold text-slate-900">
+              Training, Documents &amp; Licence Status
+            </h3>
+            <p className="text-xs text-slate-500">
+              Linked records from Lesson Progress, Documents, Theory Mock Tests, and Licence &amp; RTO.
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 uppercase">
+                    <FileText className="h-3.5 w-3.5 text-blue-600" /> Documents &amp; Signatures
+                  </span>
+                  <Link to={`/documents?learner_id=${learner.id}`} className="text-xs font-medium text-blue-600 hover:underline">
+                    Manage
+                  </Link>
+                </div>
+                <p className="mt-2 text-xs text-slate-600">
+                  {(docsQuery.data || []).length} current docs · {(sigsQuery.data || []).length} signed agreements
+                </p>
+                {(docsQuery.data || []).length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {docsQuery.data.slice(0, 3).map((d) => (
+                      <DocumentStatusBadge key={d.id} status={d.verification_status} />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 uppercase">
+                    <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" /> Theory Practice
+                  </span>
+                  <Link to="/theory" className="text-xs font-medium text-blue-600 hover:underline">
+                    Open Tests
+                  </Link>
+                </div>
+                <p className="mt-2 text-xs text-slate-600">
+                  {(theoryQuery.data || []).length} mock test attempt(s)
+                </p>
+                {(theoryQuery.data || []).length > 0 && theoryQuery.data[0].score_percentage != null && (
+                  <p className="mt-1 text-xs font-medium text-slate-800">
+                    Latest score: {Number(theoryQuery.data[0].score_percentage).toFixed(0)}% ({theoryQuery.data[0].passed ? 'Passed' : 'Needs Practice'})
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 uppercase">
+                    <ClipboardCheck className="h-3.5 w-3.5 text-emerald-600" /> Lesson Progress
+                  </span>
+                  {enrollmentsQuery.data?.[0] ? (
+                    <Link to={`/progress?enrollment_id=${enrollmentsQuery.data[0].id}`} className="text-xs font-medium text-blue-600 hover:underline">
+                      View Progress
+                    </Link>
+                  ) : (
+                    <Link to="/progress" className="text-xs font-medium text-blue-600 hover:underline">Open</Link>
+                  )}
+                </div>
+                <p className="mt-2 text-xs text-slate-600">
+                  Skill ratings, instructor notes, simulator attendance, and readiness.
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 uppercase">
+                    <FileBadge2 className="h-3.5 w-3.5 text-rose-600" /> Licence &amp; RTO
+                  </span>
+                  <Link to={`/licences?new=1&learner_id=${learner.id}`} className="text-xs font-medium text-blue-600 hover:underline">
+                    + New App
+                  </Link>
+                </div>
+                {(licenceAppsQuery.data || []).length === 0 ? (
+                  <p className="mt-2 text-xs text-slate-600">No licence application yet.</p>
+                ) : (
+                  <div className="mt-2 space-y-1.5">
+                    {licenceAppsQuery.data.map((app) => (
+                      <Link key={app.id} to={`/licences/${app.id}`} className="flex items-center justify-between gap-2 text-xs hover:underline">
+                        <span className="font-medium text-slate-800">{app.licence_category}</span>
+                        <LicenceStatusBadge status={app.status} />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </section>
 
           {/* Personal & Contact */}

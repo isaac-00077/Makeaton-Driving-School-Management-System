@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   Ban,
   CheckCircle2,
+  ClipboardCheck,
+  FileBadge2,
   Loader2,
   PlusCircle,
 } from 'lucide-react'
@@ -179,6 +181,24 @@ export function EnrollmentDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to={`/progress?enrollment_id=${enr.id}`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <ClipboardCheck className="h-4 w-4 text-emerald-600" />
+            Progress &amp; Readiness
+          </Link>
+          <Link
+            to={`/licences?new=1&learner_id=${enr.learner_id}&enrollment_id=${enr.id}`}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold ${
+              enr.course?.includes_licence_service
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <FileBadge2 className="h-4 w-4" />
+            {enr.course?.includes_licence_service ? 'Licence (Assisted)' : 'Licence App'}
+          </Link>
           {enr.status !== 'CANCELLED' && (
             <button
               type="button"

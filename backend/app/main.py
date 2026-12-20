@@ -16,6 +16,8 @@ from backend.app.modules.auth.models import User
 from backend.app.modules.auth.router import router as auth_router
 from backend.app.modules.courses.models import Course
 from backend.app.modules.courses.router import router as courses_router
+from backend.app.modules.documents.models import DocumentVerificationStatus, LearnerDocument
+from backend.app.modules.documents.router import router as documents_router
 from backend.app.modules.enquiries.models import Enquiry, EnquiryStatus
 from backend.app.modules.enquiries.router import router as enquiries_router
 from backend.app.modules.enrollments.models import Enrollment, EnrollmentStatus
@@ -24,9 +26,16 @@ from backend.app.modules.instructors.models import Instructor, InstructorStatus
 from backend.app.modules.instructors.router import router as instructors_router
 from backend.app.modules.learners.models import Learner, LearnerStatus
 from backend.app.modules.learners.router import router as learners_router
+from backend.app.modules.licences.models import DrivingTestAttempt, DrivingTestStatus, LearnerLicence
+from backend.app.modules.licences.router import router as licences_router
+from backend.app.modules.progress.models import LearnerReadiness, ReadinessStatus
+from backend.app.modules.progress.router import router as progress_router
+from backend.app.modules.scheduling.models import Lesson
+from backend.app.modules.scheduling.router import router as scheduling_router
+from backend.app.modules.theory.models import MockTestAttempt
+from backend.app.modules.theory.router import router as theory_router
 from backend.app.modules.vehicles.models import Vehicle, VehicleStatus
 from backend.app.modules.vehicles.router import router as vehicles_router
-from backend.app.modules.scheduling.router import router as scheduling_router
 
 
 class DashboardSummaryResponse(BaseModel):
@@ -57,6 +66,16 @@ class DashboardSummaryResponse(BaseModel):
     total_enrollments: int = Field(ge=0)
     active_enrollments: int = Field(ge=0)
     completed_enrollments: int = Field(ge=0)
+    # Round 3 live metrics
+    completed_practical_lessons: int = Field(ge=0)
+    learners_needing_practice: int = Field(ge=0)
+    learners_assessed_ready: int = Field(ge=0)
+    pending_document_verifications: int = Field(ge=0)
+    upcoming_ll_expirations: int = Field(ge=0)
+    upcoming_rto_tests: int = Field(ge=0)
+    driving_tests_passed: int = Field(ge=0)
+    driving_tests_failed: int = Field(ge=0)
+    theory_test_attempts: int = Field(ge=0)
 
 
 def create_app() -> FastAPI:
@@ -119,6 +138,10 @@ def create_app() -> FastAPI:
     app.include_router(courses_router, prefix=settings.api_v1_prefix)
     app.include_router(enrollments_router, prefix=settings.api_v1_prefix)
     app.include_router(scheduling_router, prefix=settings.api_v1_prefix)
+    app.include_router(progress_router, prefix=settings.api_v1_prefix)
+    app.include_router(documents_router, prefix=settings.api_v1_prefix)
+    app.include_router(theory_router, prefix=settings.api_v1_prefix)
+    app.include_router(licences_router, prefix=settings.api_v1_prefix)
 
     @app.get(
         f"{settings.api_v1_prefix}/dashboard/summary",
@@ -169,6 +192,66 @@ def create_app() -> FastAPI:
                 select(Enrollment.status, func.count(Enrollment.id)).group_by(Enrollment.status)
             ).all()
         }
+        from datetime import date as dt_date, timedelta as dt_timedelta
+        from backend.app.database import utc_now as _utc_now
+
+        completed_practical_lessons = int(
+            db.scalar(select(func.count(Lesson.id)).where(Lesson.status == "COMPLETED")) or 0
+        )
+        # Latest readiness status per enrollment
+        latest_readiness_sub = (
+            select(
+                LearnerReadiness.enrollment_id,
+                LearnerReadiness.readiness_status,
+                func.row_number()
+                .over(partition_by=LearnerReadiness.enrollment_id, order_by=LearnerReadiness.assessed_at.desc())
+                .label("rn"),
+            )
+            .subquery()
+        )
+        readiness_rows = db.execute(
+            select(latest_readiness_sub.c.readiness_status, func.count())
+            .where(latest_readiness_sub.c.rn == 1)
+            .group_by(latest_readiness_sub.c.readiness_status)
+        ).all()
+        readiness_counts = {r[0]: int(r[1]) for r in readiness_rows}
+
+        pending_document_verifications = int(
+            db.scalar(
+                select(func.count(LearnerDocument.id)).where(
+                    LearnerDocument.is_current == True,
+                    LearnerDocument.verification_status == DocumentVerificationStatus.PENDING.value,
+                )
+            )
+            or 0
+        )
+        today = dt_date.today()
+        upcoming_ll_expirations = int(
+            db.scalar(
+                select(func.count(LearnerLicence.id)).where(
+                    LearnerLicence.expiry_date >= today,
+                    LearnerLicence.expiry_date <= today + dt_timedelta(days=30),
+                )
+            )
+            or 0
+        )
+        now_utc = _utc_now()
+        upcoming_rto_tests = int(
+            db.scalar(
+                select(func.count(DrivingTestAttempt.id)).where(
+                    DrivingTestAttempt.status == DrivingTestStatus.SCHEDULED.value,
+                    DrivingTestAttempt.appointment_time >= now_utc,
+                )
+            )
+            or 0
+        )
+        test_result_rows = db.execute(
+            select(DrivingTestAttempt.status, func.count(DrivingTestAttempt.id)).group_by(
+                DrivingTestAttempt.status
+            )
+        ).all()
+        test_result_counts = {r[0]: int(r[1]) for r in test_result_rows}
+        theory_test_attempts = int(db.scalar(select(func.count(MockTestAttempt.id))) or 0)
 
         total_enquiries = sum(enquiry_counts.values())
         converted_enquiries = enquiry_counts.get(EnquiryStatus.CONVERTED.value, 0)
@@ -204,6 +287,15 @@ def create_app() -> FastAPI:
             total_enrollments=sum(enrollment_counts.values()),
             active_enrollments=enrollment_counts.get(EnrollmentStatus.ACTIVE.value, 0),
             completed_enrollments=enrollment_counts.get(EnrollmentStatus.COMPLETED.value, 0),
+            completed_practical_lessons=completed_practical_lessons,
+            learners_needing_practice=readiness_counts.get(ReadinessStatus.NEEDS_PRACTICE.value, 0),
+            learners_assessed_ready=readiness_counts.get(ReadinessStatus.READY.value, 0),
+            pending_document_verifications=pending_document_verifications,
+            upcoming_ll_expirations=upcoming_ll_expirations,
+            upcoming_rto_tests=upcoming_rto_tests,
+            driving_tests_passed=test_result_counts.get(DrivingTestStatus.PASSED.value, 0),
+            driving_tests_failed=test_result_counts.get(DrivingTestStatus.FAILED.value, 0),
+            theory_test_attempts=theory_test_attempts,
         )
 
     return app

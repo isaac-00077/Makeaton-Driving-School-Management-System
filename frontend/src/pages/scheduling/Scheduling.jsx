@@ -6,6 +6,7 @@ import { scheduleGet, saveLesson, learnerEnrollments, enrollmentDetails } from '
 import { fetchLearners, fetchLearner } from '../../services/learners'
 import { fetchInstructors } from '../../services/instructors'
 import { fetchVehicles } from '../../services/vehicles'
+import { AssessmentModal } from '../progress/AssessmentModal'
 
 const zone = 'Asia/Kolkata'
 const day = value => new Date(value).toLocaleDateString('sv-SE', { timeZone: zone })
@@ -141,6 +142,7 @@ function Details({row,act,busy}) {
           <button className={outline} onClick={()=>act('no-show')}>No-show</button></>}
       </>}
       {row.status==='IN_PROGRESS' && <button className={button} disabled={busy} onClick={()=>act('complete')}>Complete</button>}
+      {row.status==='COMPLETED' && <button className={outline} onClick={()=>act('assessment')}>Add / Edit Assessment</button>}
     </div>
   </div>
 }
@@ -185,6 +187,7 @@ export function Scheduling() {
   const [filters,setFilters] = useState({})
   const [page,setPage] = useState(1)
   const [dialog,setDialog] = useState(null)
+  const [assessmentLesson,setAssessmentLesson] = useState(null)
   const instructors = useQuery({queryKey:['instructors','schedule'],queryFn:()=>fetchInstructors()})
   const vehicles = useQuery({queryKey:['vehicles','schedule'],queryFn:()=>fetchVehicles()})
   const resources = {instructors:instructors.data||[],vehicles:vehicles.data||[]}
@@ -255,11 +258,20 @@ export function Scheduling() {
         <header className="flex items-center justify-between"><h2 className="text-lg font-semibold capitalize">{action}</h2>
           <button disabled={mutation.isPending} className={outline} onClick={()=>setDialog(null)}>Close</button></header>
         {row && <p>{name(resources.instructors,row.instructor_id)?.full_name} · {car && plate(car)}</p>}
-        {action==='Details' ? <Details row={row} busy={mutation.isPending} act={action=>setDialog({row,action})}/> :
+        {action==='Details' ? <Details row={row} busy={mutation.isPending} act={action=>{
+          if (action==='assessment') { setAssessmentLesson(row); setDialog(null) }
+          else setDialog({row,action})
+        }}/> :
           ['Book lesson','reschedule'].includes(action) ?
           <Booking row={row} date={date} {...resources} save={mutation.mutate} busy={mutation.isPending}/> :
           <Confirm action={action} row={row} save={mutation.mutate} busy={mutation.isPending}/>}
       </section>
     </div>}
+    <AssessmentModal
+      open={Boolean(assessmentLesson)}
+      onClose={()=>setAssessmentLesson(null)}
+      lesson={assessmentLesson}
+      vehicleType={car?.vehicle_type || 'CAR'}
+    />
   </div>
 }
